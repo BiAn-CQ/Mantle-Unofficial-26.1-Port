@@ -44,7 +44,7 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
         float sideHeight = sideFluid.getOwnHeight();
         float deltaHeight = 0.0F;
         if (sideHeight == 0.0F) {
-          if (!level.getBlockState(mutable).blocksMotion()) {
+          if (!level.getBlockState(mutable).isSolid()) {
             BlockPos above = mutable.above();
             FluidState aboveFluid = level.getFluidState(above);
             if (aboveFluid.isEmpty() || aboveFluid.getType().isSame(this)) {
@@ -235,16 +235,7 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
     if (state.getBlock() instanceof LiquidBlockContainer) {
       return true;
     }
-    return !state.blocksMotion()
-      && !(state.getBlock() instanceof DoorBlock)
-      && !state.is(BlockTags.SIGNS)
-      && !state.is(Blocks.LADDER)
-      && !state.is(Blocks.SUGAR_CANE)
-      && !state.is(Blocks.BUBBLE_COLUMN)
-      && !state.is(Blocks.NETHER_PORTAL)
-      && !state.is(Blocks.END_PORTAL)
-      && !state.is(Blocks.END_GATEWAY)
-      && !state.is(Blocks.STRUCTURE_VOID);
+    return state.is(BlockTags.WASHED_AWAY_BY_FLUIDS);
   }
 
   private static boolean canHoldSpecificFluid(BlockGetter level, BlockPos pos, BlockState state, Fluid newFluid) {

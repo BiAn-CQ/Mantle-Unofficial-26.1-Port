@@ -44,7 +44,7 @@ class MultiRecipeTest {
     CraftingRecipe first = recipe();
     CraftingRecipe second = recipe();
     RecipeHolder<CraftingRecipe> existing = holder("existing", recipe());
-    RecipeMap recipes = RecipeMap.create(List.of(holder("source", multi(access, true, List.of(first, existing, second)))));
+    RecipeMap recipes = RecipeMap.createClient(List.of(holder("source", multi(access, true, List.of(first, existing, second)))));
     List<RecipeHolder<CraftingRecipe>> expanded = IMultiRecipe.getMultiRecipeHolders(access, recipes, RecipeType.CRAFTING).toList();
     assertThat(expanded).hasSize(3);
     assertThat(expanded.get(0).id().identifier().getPath()).isEqualTo("source/mantle_multirecipe/0");
@@ -58,7 +58,7 @@ class MultiRecipeTest {
   @Test
   void ordinaryRecipesAndMultiRecipesNotMarkedSpecialAreNotExpanded() {
     RegistryAccess access = mock(RegistryAccess.class);
-    RecipeMap recipes = RecipeMap.create(List.of(holder("ordinary", recipe()), holder("not_special", multi(access, false, List.of(recipe())))));
+    RecipeMap recipes = RecipeMap.createClient(List.of(holder("ordinary", recipe()), holder("not_special", multi(access, false, List.of(recipe())))));
     assertThat(IMultiRecipe.getMultiRecipeHolders(access, recipes, RecipeType.CRAFTING)).isEmpty();
   }
 
@@ -68,7 +68,7 @@ class MultiRecipeTest {
     Recipe<?> otherCategory = mock(Recipe.class);
     doReturn(RecipeType.SMELTING).when(otherCategory).getType();
     CraftingRecipe accepted = recipe();
-    RecipeMap recipes = RecipeMap.create(List.of(holder("source", multi(access, true, List.of(otherCategory, "other", accepted)))));
+    RecipeMap recipes = RecipeMap.createClient(List.of(holder("source", multi(access, true, List.of(otherCategory, "other", accepted)))));
     assertThat(IMultiRecipe.getMultiRecipeHolders(access, recipes, RecipeType.CRAFTING).map(RecipeHolder::value))
       .containsExactly(accepted);
   }
@@ -77,7 +77,7 @@ class MultiRecipeTest {
   void genericExpansionFiltersTheRequestedDisplayClass() {
     RegistryAccess access = mock(RegistryAccess.class);
     CraftingRecipe accepted = recipe();
-    RecipeMap recipes = RecipeMap.create(List.of(holder("source", multi(access, true, List.of(accepted, "other")))));
+    RecipeMap recipes = RecipeMap.createClient(List.of(holder("source", multi(access, true, List.of(accepted, "other")))));
     assertThat(IMultiRecipe.getMultiRecipes(access, recipes, RecipeType.CRAFTING, CraftingRecipe.class)).containsExactly(accepted);
   }
 }

@@ -23,7 +23,7 @@ import net.minecraft.util.Mth;
 import org.joml.Matrix3x2fStack;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import slimeknights.mantle.client.book.data.BookData;
 import slimeknights.mantle.client.book.data.PageData;
 import slimeknights.mantle.client.book.data.SectionData;
@@ -62,6 +62,8 @@ public class BookScreen extends Screen {
 
   // Cached instance of Minecraft fonts
   @Nullable
+  private static final Identifier UNIFORM_FONT_ID = Identifier.withDefaultNamespace("uniform");
+  private static final Identifier ALT_FONT_ID = Identifier.withDefaultNamespace("alt");
   private static Font uniformFont;
   @Nullable
   private static Font altFont;
@@ -121,12 +123,12 @@ public class BookScreen extends Screen {
       altFont = new Font(new Font.Provider() {
         @Override
         public GlyphSource glyphs(net.minecraft.network.chat.FontDescription font) {
-          return resourceManager.fontSets.get(Minecraft.ALT_FONT).source(false);
+          return resourceManager.fontSets.get(ALT_FONT_ID).source(false);
         }
 
         @Override
         public EffectGlyph effect() {
-          return resourceManager.fontSets.get(Minecraft.ALT_FONT).whiteGlyph();
+          return resourceManager.fontSets.get(ALT_FONT_ID).whiteGlyph();
         }
       });
     }
@@ -140,12 +142,12 @@ public class BookScreen extends Screen {
       uniformFont = new Font(new Font.Provider() {
         @Override
         public GlyphSource glyphs(net.minecraft.network.chat.FontDescription font) {
-          return resourceManager.fontSets.get(Minecraft.UNIFORM_FONT).source(false);
+          return resourceManager.fontSets.get(UNIFORM_FONT_ID).source(false);
         }
 
         @Override
         public EffectGlyph effect() {
-          return resourceManager.fontSets.get(Minecraft.UNIFORM_FONT).whiteGlyph();
+          return resourceManager.fontSets.get(UNIFORM_FONT_ID).whiteGlyph();
         }
       });
     }
@@ -465,15 +467,15 @@ public class BookScreen extends Screen {
     int keyCode = event.key();
 
     switch (keyCode) {
-      case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_A -> {
+      case InputConstants.KEY_LEFT, InputConstants.KEY_A -> {
         previousPage();
         return true;
       }
-      case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_D -> {
+      case InputConstants.KEY_RIGHT, InputConstants.KEY_D -> {
         nextPage();
         return true;
       }
-      case GLFW.GLFW_KEY_F3 -> {
+      case InputConstants.KEY_F3 -> {
         debug = !debug;
         return true;
       }
@@ -862,35 +864,21 @@ public class BookScreen extends Screen {
     }
 
     @Override
-    public void onUpdateAdvancementProgress(AdvancementNode advancement, AdvancementProgress advancementProgress) {
-      this.progress.put(advancement.advancement(), advancementProgress);
+    public void onAdvancementsUpdated() {
+      this.onAdvancementsCleared();
+      var connection = Minecraft.getInstance().getConnection();
+      if (connection != null) {
+        var advancements = connection.getAdvancements();
+        for (AdvancementNode node : advancements.tree().nodes()) {
+          this.nameCache.put(node.holder().id(), node.advancement());
+        }
+        advancements.progress().forEach((holder, status) -> this.progress.put(holder.value(), status));
+      }
     }
 
     @Override
     public void onSelectedTabChanged(@Nullable AdvancementHolder selectedTab) {
-      // noop
-    }
-
-    @Override
-    public void onAddAdvancementRoot(AdvancementNode advancement) {
-      this.nameCache.put(advancement.holder().id(), advancement.advancement());
-    }
-
-    @Override
-    public void onRemoveAdvancementRoot(AdvancementNode advancement) {
-      this.progress.remove(advancement.advancement());
-      this.nameCache.remove(advancement.holder().id());
-    }
-
-    @Override
-    public void onAddAdvancementTask(AdvancementNode advancement) {
-      this.nameCache.put(advancement.holder().id(), advancement.advancement());
-    }
-
-    @Override
-    public void onRemoveAdvancementTask(AdvancementNode advancement) {
-      this.progress.remove(advancement.advancement());
-      this.nameCache.remove(advancement.holder().id());
+      // The selected advancement tab is independent of the book.
     }
 
     @Override

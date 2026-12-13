@@ -1,5 +1,6 @@
 package slimeknights.mantle.client.model;
 
+import net.minecraft.util.ARGB;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.client.Minecraft;
@@ -49,12 +50,11 @@ public class TextureColorHelper {
       SpriteContents contents = sprite.contents();
       for (int x = 0; x < contents.width(); x++) {
         for (int y = 0; y < contents.height(); y++) {
-          int argb = sprite.getPixelRGBA(0, x, y);
-          // integer is in format of 0xAABBGGRR
-          int cr = argb & 0xFF;
-          int cg = argb >> 8 & 0xFF;
-          int cb = argb >> 16 & 0xFF;
-          int ca = argb >> 24 & 0xFF;
+          int argb = sprite.getPixelARGB(0, x, y);
+          int cr = ARGB.red(argb);
+          int cg = ARGB.green(argb);
+          int cb = ARGB.blue(argb);
+          int ca = ARGB.alpha(argb);
           if (ca > 0x7F && NumberUtils.max(cr, cg, cb) > 0x1F) {
             Color.RGBtoHSB(ca, cr, cg, hsb);
             float weight = hsb[1];

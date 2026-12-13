@@ -1,5 +1,9 @@
 package slimeknights.mantle.recipe.crafting;
 
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.Registry;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
@@ -55,20 +59,13 @@ public class ShapedFallbackRecipeBuilder {
       }
 
       @Override
-      public void includeRootAdvancement() {
-        output.includeRootAdvancement();
+      public <S> HolderGetter<S> lookup(ResourceKey<? extends Registry<? extends S>> key) {
+        return output.lookup(key);
       }
 
       @Override
-      public void accept(ResourceKey<Recipe<?>> key, Recipe<?> recipe, AdvancementHolder advancement) {
-        ShapedRecipe shaped = (ShapedRecipe) recipe;
-        ShapedFallbackRecipe fallback = new ShapedFallbackRecipe(
-          new Recipe.CommonInfo(shaped.showNotification()),
-          new CraftingRecipe.CraftingBookInfo(shaped.category(), shaped.group()),
-          shaped.pattern,
-          base.result,
-          alternatives);
-        output.accept(key, fallback, advancement);
+      public <S> Stream<Holder.Reference<S>> listContextElements(ResourceKey<? extends Registry<? extends S>> key) {
+        return output.listContextElements(key);
       }
 
       @Override

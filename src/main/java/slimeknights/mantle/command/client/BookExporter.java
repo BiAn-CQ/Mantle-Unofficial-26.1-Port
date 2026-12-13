@@ -1,13 +1,13 @@
 package slimeknights.mantle.command.client;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.CommandEncoder;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -19,7 +19,6 @@ import net.minecraft.client.gui.render.pip.GuiBannerResultRenderer;
 import net.minecraft.client.gui.render.pip.GuiBookModelRenderer;
 import net.minecraft.client.gui.render.pip.GuiEntityRenderer;
 import net.minecraft.client.gui.render.pip.GuiProfilerChartRenderer;
-import net.minecraft.client.gui.render.pip.GuiSignRenderer;
 import net.minecraft.client.gui.render.pip.GuiSkinRenderer;
 import net.minecraft.client.renderer.GlobalSettingsUniform;
 import net.minecraft.client.renderer.state.WindowRenderState;
@@ -28,13 +27,13 @@ import net.minecraft.client.renderer.state.gui.pip.GuiBannerResultRenderState;
 import net.minecraft.client.renderer.state.gui.pip.GuiBookModelRenderState;
 import net.minecraft.client.renderer.state.gui.pip.GuiEntityRenderState;
 import net.minecraft.client.renderer.state.gui.pip.GuiProfilerChartRenderState;
-import net.minecraft.client.renderer.state.gui.pip.GuiSignRenderState;
 import net.minecraft.client.renderer.state.gui.pip.GuiSkinRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.gui.PictureInPictureRendererRegistration;
+import org.joml.Vector4f;
 import org.apache.commons.lang3.text.WordUtils;
 import slimeknights.mantle.Mantle;
 import slimeknights.mantle.client.book.BookLoader;
@@ -49,7 +48,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 
-/** Exports one page at a time using the 26.1 GUI renderer and asynchronous GPU readback. */
+/** Exports one page at a time using the GUI renderer and asynchronous GPU readback. */
 final class BookExporter {
   private static BookExporter active;
   private final Minecraft minecraft = Minecraft.getInstance();
@@ -89,14 +88,12 @@ final class BookExporter {
   private void start() {
     try {
       uniforms = new GlobalSettingsUniform();
-      renderer = new GuiRenderer(renderState, minecraft.renderBuffers().bufferSource(),
-        minecraft.gameRenderer.getSubmitNodeStorage(), minecraft.gameRenderer.getFeatureRenderDispatcher(),
+      renderer = new GuiRenderer(renderState, minecraft.gameRenderer.featureRenderDispatcher(),
         ClientHooks.gatherPictureInPictureRenderers(List.of(
-          new PictureInPictureRendererRegistration<>(GuiEntityRenderState.class, buffers -> new GuiEntityRenderer(buffers, minecraft.getEntityRenderDispatcher())),
+          new PictureInPictureRendererRegistration<>(GuiEntityRenderState.class, () -> new GuiEntityRenderer(minecraft.getEntityRenderDispatcher())),
           new PictureInPictureRendererRegistration<>(GuiSkinRenderState.class, GuiSkinRenderer::new),
           new PictureInPictureRendererRegistration<>(GuiBookModelRenderState.class, GuiBookModelRenderer::new),
-          new PictureInPictureRendererRegistration<>(GuiBannerResultRenderState.class, buffers -> new GuiBannerResultRenderer(buffers, minecraft.getAtlasManager())),
-          new PictureInPictureRendererRegistration<>(GuiSignRenderState.class, buffers -> new GuiSignRenderer(buffers, minecraft.getAtlasManager())),
+          new PictureInPictureRendererRegistration<>(GuiBannerResultRenderState.class, () -> new GuiBannerResultRenderer(minecraft.getAtlasManager())),
           new PictureInPictureRendererRegistration<>(GuiProfilerChartRenderState.class, GuiProfilerChartRenderer::new)
         )));
       beginBook();
@@ -140,8 +137,9 @@ final class BookExporter {
       finish();
       return;
     }
-    RenderTarget target = minecraft.getMainRenderTarget();
-    WindowRenderState window = minecraft.gameRenderer.getGameRenderState().windowRenderState;
+    RenderTarget target = minecraft.gameRenderer.mainRenderTarget();
+    var gameState = minecraft.gameRenderer.gameRenderState();
+    WindowRenderState window = gameState.windowRenderState;
     int originalWidth = target.width;
     int originalHeight = target.height;
     int originalWindowWidth = window.width;
@@ -159,17 +157,15 @@ final class BookExporter {
       window.width = width;
       window.height = height;
       window.guiScale = scale;
-      var gameState = minecraft.gameRenderer.getGameRenderState();
-      uniforms.update(width, height, gameState.optionsRenderState.glintStrength, minecraft.level.getGameTime(), minecraft.getDeltaTracker(),
+      uniforms.update(width, height, gameState.optionsRenderState.glintStrength, minecraft.level.getGameTime(), gameState.levelRenderState.worldPartialTicks,
         gameState.optionsRenderState.menuBackgroundBlurriness, gameState.levelRenderState.cameraRenderState.pos,
         gameState.optionsRenderState.textureFiltering == TextureFilteringMethod.RGSS);
-      RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(target.getColorTexture(), 0, target.getDepthTexture(), 1);
-      minecraft.gameRenderer.getLighting().setupFor(Lighting.Entry.ITEMS_3D);
+      RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(target.getColorTexture(), new Vector4f(), target.getDepthTexture(), 0.0);
+      minecraft.gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
       screen.drawText = !html || page < 0;
       screen.tick();
       screen.extractRenderState(new GuiGraphicsExtractor(minecraft, renderState, 0, 0), 0, 0, 0);
-      GpuBufferSlice fog = Objects.requireNonNull(RenderSystem.getShaderFog(), "GUI fog buffer");
-      renderer.render(fog);
+      renderer.render();
       renderer.endFrame();
       if (html) {
         String contents = page < 0 ? screen.coverToHtml(bookKey, title, BookCommand.VERSION_FULL, modName)
@@ -194,13 +190,13 @@ final class BookExporter {
     GpuTexture texture = Objects.requireNonNull(target.getColorTexture());
     int width = target.width;
     int height = target.height;
-    int pixelSize = texture.getFormat().pixelSize();
+    int pixelSize = texture.getFormat().blockSize();
     GpuBuffer buffer = RenderSystem.getDevice().createBuffer(() -> "Mantle book screenshot", GpuBuffer.USAGE_MAP_READ | GpuBuffer.USAGE_COPY_DST,
       (long) width * height * pixelSize);
     CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
     try {
       encoder.copyTextureToBuffer(texture, buffer, 0, () -> {
-        try (buffer; GpuBuffer.MappedView mapped = encoder.mapBuffer(buffer, true, false);
+        try (buffer; GpuBufferSlice.MappedView mapped = buffer.map(true, false);
              NativeImage image = new NativeImage(page < 0 ? width / 2 : width, height, false)) {
           int left = page < 0 ? width / 4 : 0;
           for (int y = 0; y < height; y++) {
@@ -272,8 +268,9 @@ final class BookExporter {
       uniforms = null;
     }
     if (minecraft.player != null) {
-      ClientAdvancements.Listener listener = minecraft.screen instanceof BookScreen open ? open.advancementCache
-        : minecraft.screen instanceof ClientAdvancements.Listener current ? current : null;
+      var currentScreen = minecraft.gui.screen();
+      ClientAdvancements.Listener listener = currentScreen instanceof BookScreen open ? open.advancementCache
+        : currentScreen instanceof ClientAdvancements.Listener current ? current : null;
       minecraft.player.connection.getAdvancements().setListener(listener);
     }
     if (active == this) {

@@ -1,5 +1,6 @@
 package slimeknights.mantle.client.screen.widget;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -196,7 +197,7 @@ public class SliderWidget extends Widget {
 
   @Override
   public void handleMouseClicked(int mouseX, int mouseY, int mouseButton) {
-    if (mouseButton == 0) {
+    if (mouseButton == InputConstants.MOUSE_BUTTON_LEFT) {
       this.leftMouseDown = true;
     }
   }

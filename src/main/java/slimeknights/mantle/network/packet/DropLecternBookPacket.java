@@ -1,5 +1,6 @@
 package slimeknights.mantle.network.packet;
 
+import net.minecraft.util.Prediction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
@@ -50,7 +51,7 @@ public class DropLecternBookPacket implements IThreadsafePacket {
         ItemStack book = lecternTe.getBook().copy();
         if(!book.isEmpty()) {
           if(!player.addItem(book)) {
-            player.drop(book, false, false);
+            player.drop(book, false, Prediction.SERVER_ONLY);
           }
 
           lecternTe.clearContent();

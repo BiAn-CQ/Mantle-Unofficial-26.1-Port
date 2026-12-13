@@ -1,5 +1,9 @@
 package slimeknights.mantle.recipe.crafting;
 
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.Registry;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import com.mojang.datafixers.util.Either;
 import net.minecraft.advancements.Advancement;
@@ -78,13 +82,13 @@ public class ShapedRetexturedRecipeBuilder {
       }
 
       @Override
-      public void includeRootAdvancement() {
-        output.includeRootAdvancement();
+      public <S> HolderGetter<S> lookup(ResourceKey<? extends Registry<? extends S>> key) {
+        return output.lookup(key);
       }
 
       @Override
-      public void accept(ResourceKey<Recipe<?>> key, Recipe<?> recipe, AdvancementHolder advancement) {
-        output.accept(key, toRecipe((ShapedRecipe) recipe), advancement);
+      public <S> Stream<Holder.Reference<S>> listContextElements(ResourceKey<? extends Registry<? extends S>> key) {
+        return output.listContextElements(key);
       }
 
       @Override

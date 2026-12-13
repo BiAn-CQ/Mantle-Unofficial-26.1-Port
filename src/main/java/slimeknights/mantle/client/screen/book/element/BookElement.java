@@ -120,7 +120,7 @@ public abstract class BookElement {
       : textLines.stream().map(text -> ClientTooltipComponent.create(text.getVisualOrderText())).toList();
 
     // render the tooltip
-    graphics.tooltip(font, components, mouseX, mouseY, POSITIONER, null);
+    graphics.tooltip(font, components, mouseX, mouseY, POSITIONER, null, true);
   }
 
   /**

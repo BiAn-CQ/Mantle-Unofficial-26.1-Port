@@ -18,10 +18,8 @@ class IFluidContainerTransferTest {
   @Test
   void representativeItemsSupportCustomIngredients() {
     Item item = mock(Item.class);
-    @SuppressWarnings("unchecked")
-    Holder<Item> holder = mock(Holder.class);
+    Holder<Item> holder = Holder.direct(item);
     ICustomIngredient custom = mock(ICustomIngredient.class);
-    when(holder.value()).thenReturn(item);
     when(custom.items()).thenReturn(Stream.of(holder));
 
     List<Item> items = new ArrayList<>();

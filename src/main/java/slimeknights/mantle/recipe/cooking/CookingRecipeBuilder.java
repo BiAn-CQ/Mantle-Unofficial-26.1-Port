@@ -114,7 +114,7 @@ public class CookingRecipeBuilder<T extends CookingRecipeBuilder<T>> extends Abs
     if (ingredient == null) {
       throw new IllegalStateException("Ingredient must be set");
     }
-    AdvancementHolder advancement = buildOptionalAdvancement(id, "cooking");
+    AdvancementHolder advancement = buildOptionalAdvancement(output, id, "cooking");
     R recipe = factory.create(new Recipe.CommonInfo(true), new AbstractCookingRecipe.CookingBookInfo(category, group), ingredient, result, experience, cookingTime);
     Recipe<?> selected = recipe;
     if (!forceItemOutput && result.getTag() == null) {

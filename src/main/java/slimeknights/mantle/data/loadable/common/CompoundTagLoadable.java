@@ -29,7 +29,7 @@ public enum CompoundTagLoadable implements RecordLoadable<CompoundTag> {
 
   @Override
   public void serialize(CompoundTag object, JsonObject json) {
-    json.entrySet().addAll(serialize(object).entrySet());
+    serialize(object).asMap().forEach(json::add);
   }
 
   @Override

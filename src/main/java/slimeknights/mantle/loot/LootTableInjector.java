@@ -9,7 +9,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.LootTableLoadEvent;
-import net.neoforged.neoforge.registries.DataPackRegistryEvent;
+import net.neoforged.neoforge.registries.NewDatapackRegistryEvent;
 import net.neoforged.neoforge.registries.callback.BakeCallback;
 import slimeknights.mantle.Mantle;
 
@@ -29,12 +29,13 @@ public final class LootTableInjector implements BakeCallback<LootTableInjection>
   private LootTableInjector() {}
 
   public static void init(IEventBus modBus) {
-    modBus.addListener(EventPriority.NORMAL, false, DataPackRegistryEvent.NewRegistry.class, INSTANCE::addRegistries);
+    modBus.addListener(EventPriority.NORMAL, false, NewDatapackRegistryEvent.class, INSTANCE::addRegistries);
     NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, LootTableLoadEvent.class, INSTANCE::lootTableLoad);
   }
 
-  private void addRegistries(DataPackRegistryEvent.NewRegistry event) {
-    event.dataPackRegistry(REGISTRY_KEY, LootTableInjection.CODEC, null, builder -> builder.onBake(this));
+  private void addRegistries(NewDatapackRegistryEvent event) {
+    event.<LootTableInjection>worldRegistry(builder -> builder.key(REGISTRY_KEY)
+      .codec(LootTableInjection.CODEC).configurator(registry -> registry.onBake(this)));
   }
 
   @Override

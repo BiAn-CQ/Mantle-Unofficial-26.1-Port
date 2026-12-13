@@ -1,5 +1,8 @@
 package slimeknights.mantle.loot.function;
 
+import net.minecraft.core.Holder;
+import slimeknights.mantle.data.MantleCodecs;
+import java.util.Optional;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.context.ContextKey;
@@ -22,10 +25,14 @@ import java.util.Set;
 @SuppressWarnings("WeakerAccess")
 public class RetexturedLootFunction extends LootItemConditionalFunction {
   public static final MapCodec<RetexturedLootFunction> CODEC = RecordCodecBuilder.mapCodec(instance ->
-    commonFields(instance).apply(instance, RetexturedLootFunction::new));
+    instance.group(MantleCodecs.LOOT_CONDITION.forGetter(function -> function.condition)).apply(instance, RetexturedLootFunction::new));
+
+  public RetexturedLootFunction(Optional<Holder<LootItemCondition>> condition) {
+    super(condition);
+  }
 
   public RetexturedLootFunction(List<LootItemCondition> conditions) {
-    super(conditions);
+    this(MantleCodecs.lootCondition(conditions));
   }
 
   /**
@@ -48,7 +55,7 @@ public class RetexturedLootFunction extends LootItemConditionalFunction {
 
   @Override
   protected ItemStack run(ItemStack stack, LootContext context) {
-    BlockEntity blockEntity = context.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+    BlockEntity blockEntity = context.getOptional(LootContextParams.BLOCK_ENTITY);
     if (blockEntity instanceof IRetexturedBlockEntity retextured) {
       RetexturedHelper.setTexture(stack, retextured.getTextureName());
     } else {

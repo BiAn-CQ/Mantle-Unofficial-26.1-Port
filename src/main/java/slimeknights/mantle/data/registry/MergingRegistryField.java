@@ -60,6 +60,8 @@ public record MergingRegistryField<T,P>(RecordLoadable<T> loadable, String typeK
   }
 
   public void serialize(P parent, JsonObject json, TypedMap context) {
-    serializeInto(json, typeKey, loadable.serialize(getter.apply(parent), context));
+    JsonObject nested = new JsonObject();
+    loadable.serialize(getter.apply(parent), nested, context);
+    serializeInto(json, typeKey, nested);
   }
 }

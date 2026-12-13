@@ -97,7 +97,7 @@ public final class NativeColoredBlockStateModel {
       }
       ExtraFaceData elementData = colorData.applyTo(element.faceData());
       result.add(new CuboidModelElement(
-          element.from(), element.to(), faces, element.rotation(), element.shade(), element.lightEmission(), elementData
+          element.from(), element.to(), faces, element.rotation(), element.shadeDirectionOverride(), element.lightEmission(), elementData
       ));
     }
     return result;

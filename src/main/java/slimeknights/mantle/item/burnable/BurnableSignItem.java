@@ -1,15 +1,9 @@
 package slimeknights.mantle.item.burnable;
 
-import net.minecraft.world.item.SignItem;
 import net.minecraft.world.level.block.Block;
 
-public class BurnableSignItem extends SignItem {
-  private final int burnTime;
+public class BurnableSignItem extends slimeknights.mantle.item.BurnableSignItem {
   public BurnableSignItem(Properties propertiesIn, Block floorBlockIn, Block wallBlockIn, int burnTime) {
-    super(floorBlockIn, wallBlockIn, propertiesIn);
-    this.burnTime = burnTime;
+    super(propertiesIn, floorBlockIn, wallBlockIn, burnTime);
   }
-
-  @Override
-  public int getBurnTime(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.crafting.RecipeType<?> recipeType, net.minecraft.world.level.block.entity.FuelValues fuelValues) { return burnTime; }
 }

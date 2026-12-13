@@ -8,7 +8,8 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.HangingSignItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.SignItem;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.StandingAndWallBlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
@@ -300,8 +301,8 @@ public class BlockDeferredRegister extends DeferredRegisterWrapper<Block> implem
       Function<? super Block, ? extends BlockItem> defaultItemBlock = block -> new BlockItem(block, ItemDeferredRegister.bindItemProperties(itemProps));
       burnableItem = burnTime -> defaultItemBlock;
       burnableTallItem = block -> new DoubleHighBlockItem(block, ItemDeferredRegister.bindItemProperties(itemProps));
-      burnableSignItem = (standing, wall) -> new SignItem(standing, wall, ItemDeferredRegister.bindItemProperties(signProps));
-      burnableHangingSignItem = (standing, wall) -> new HangingSignItem(standing, wall, ItemDeferredRegister.bindItemProperties(signProps));
+      burnableSignItem = (standing, wall) -> new StandingAndWallBlockItem(standing, wall, Direction.DOWN, ItemDeferredRegister.bindItemProperties(signProps).signText());
+      burnableHangingSignItem = (standing, wall) -> new HangingSignItem(standing, wall, ItemDeferredRegister.bindItemProperties(signProps).signText());
     }
 
     // planks
@@ -317,11 +318,11 @@ public class BlockDeferredRegister extends DeferredRegisterWrapper<Block> implem
     ItemObject<RotatedPillarBlock> wood = register(name + "_wood", () -> new StrippableLogBlock(strippedWood, behaviorCreator.apply(WoodBlockObject.WoodVariant.WOOD).instrument(NoteBlockInstrument.BASS).strength(2.0f)), burnable300);
 
     // doors
-    ItemObject<DoorBlock> door = register(name + "_door", () -> new DoorBlock(setType, behaviorCreator.apply(WoodBlockObject.WoodVariant.PLANKS).instrument(NoteBlockInstrument.BASS).strength(3.0F).noOcclusion().pushReaction(PushReaction.DESTROY)), burnableTallItem);
+    ItemObject<DoorBlock> door = register(name + "_door", () -> new DoorBlock(setType, behaviorCreator.apply(WoodBlockObject.WoodVariant.PLANKS).instrument(NoteBlockInstrument.BASS).strength(3.0F).noOcclusion().pushReaction(PushReaction.POPPED)), burnableTallItem);
     ItemObject<TrapDoorBlock> trapdoor = register(name + "_trapdoor", () -> new TrapDoorBlock(setType, behaviorCreator.apply(WoodBlockObject.WoodVariant.PLANKS).instrument(NoteBlockInstrument.BASS).strength(3.0F).noOcclusion().isValidSpawn(Blocks::never)), burnable300);
     ItemObject<FenceGateBlock> fenceGate = register(name + "_fence_gate", () -> new FenceGateBlock(woodType, bindBlockProperties(BlockBehaviour.Properties.ofFullCopy(fence.get()))), burnable300);
     // redstone
-    BlockBehaviour.Properties redstoneProps = behaviorCreator.apply(WoodBlockObject.WoodVariant.PLANKS).forceSolidOn().instrument(NoteBlockInstrument.BASS).noCollision().pushReaction(PushReaction.DESTROY).strength(0.5F);
+    BlockBehaviour.Properties redstoneProps = behaviorCreator.apply(WoodBlockObject.WoodVariant.PLANKS).forceSolidOn().instrument(NoteBlockInstrument.BASS).noCollision().pushReaction(PushReaction.POPPED).strength(0.5F);
     ItemObject<PressurePlateBlock> pressurePlate = register(name + "_pressure_plate", () -> new PressurePlateBlock(setType, bindBlockProperties(redstoneProps)), burnable300);
     ItemObject<ButtonBlock> button = register(name + "_button", () -> new ButtonBlock(setType, 30, bindBlockProperties(redstoneProps)), burnableItem.apply(100));
     // signs
@@ -354,11 +355,9 @@ public class BlockDeferredRegister extends DeferredRegisterWrapper<Block> implem
    * @return  Potted block instance
    */
   public DeferredHolder<Block, FlowerPotBlock> registerPotted(String name, Supplier<? extends Block> block) {
-    DeferredHolder<Block, FlowerPotBlock> potted = registerNoItem("potted_" + name, () -> new FlowerPotBlock(
+    return registerNoItem("potted_" + name, () -> new FlowerPotBlock(
       () -> (FlowerPotBlock)Blocks.FLOWER_POT, block,
-      bindBlockProperties(BlockBehaviour.Properties.of().instabreak().noOcclusion().pushReaction(PushReaction.DESTROY))));
-    ((FlowerPotBlock)Blocks.FLOWER_POT).addPlant(resource(name), potted);
-    return potted;
+      bindBlockProperties(BlockBehaviour.Properties.of().instabreak().noOcclusion().pushReaction(PushReaction.POPPED))));
   }
 
   /** Registers a potted form of the given block using the vanilla pot */

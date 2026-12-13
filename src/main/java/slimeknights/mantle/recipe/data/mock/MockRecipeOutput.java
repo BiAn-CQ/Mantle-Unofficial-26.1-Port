@@ -1,5 +1,14 @@
 package slimeknights.mantle.recipe.data.mock;
 
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
+import java.util.Optional;
+import java.util.stream.Stream;
 import com.google.gson.JsonObject;
 import net.minecraft.advancements.Advancement.Builder;
 import net.minecraft.advancements.AdvancementHolder;
@@ -49,8 +58,28 @@ public record MockRecipeOutput(MockRecipeConsumer consumer) {
     }
 
     @Override
-    public void includeRootAdvancement() {
-      output.advancement(advancement().build(RecipeBuilder.ROOT_RECIPE_ADVANCEMENT));
+    public <S> HolderGetter<S> lookup(ResourceKey<? extends Registry<? extends S>> registry) {
+      var lookup = output.registries().lookupOrThrow(registry);
+      if (!registry.equals(Registries.RECIPE)) {
+        return lookup;
+      }
+      // A mock recipe is written directly to JSON and does not enter the lookup.
+      return new HolderGetter<>() {
+        @Override
+        public Optional<Holder.Reference<S>> get(ResourceKey<S> key) {
+          return Optional.of(Holder.Reference.createStandAlone(lookup, key));
+        }
+
+        @Override
+        public Optional<HolderSet.Named<S>> get(TagKey<S> key) {
+          return lookup.get(key);
+        }
+      };
+    }
+
+    @Override
+    public <S> Stream<Holder.Reference<S>> listContextElements(ResourceKey<? extends Registry<? extends S>> registry) {
+      return output.registries().lookupOrThrow(registry).listElements();
     }
 
     @Override
@@ -66,7 +95,7 @@ public record MockRecipeOutput(MockRecipeConsumer consumer) {
   public record MockRecipeWrapper(Identifier id, Recipe<?> recipe, List<RecipeModification> modifications) implements MockRecipe {
     @Override
     public JsonObject serializeRecipe(MockRecipe.Serializer serializer) {
-      JsonObject json = serializer.serialize(Recipe.CODEC, recipe).getAsJsonObject();
+      JsonObject json = serializer.serialize(Recipe.DIRECT_CODEC, recipe).getAsJsonObject();
       for (RecipeModification modification : modifications) {
         modification.apply(json, serializer);
       }

@@ -2,6 +2,7 @@ package slimeknights.mantle.fluid;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
@@ -10,6 +11,7 @@ import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStackTemplate;
 import net.neoforged.neoforge.fluids.FluidType;
 import slimeknights.mantle.recipe.helper.FluidOutput;
 
@@ -61,7 +63,12 @@ public class PotionFluidType extends FluidType {
 
   /** Creates a fluid output for the given potion */
   public static FluidOutput potionResult(Holder<Potion> potion, int size) {
-    return FluidOutput.fromStack(potionFluid(potion, size));
+    if (size <= 0) {
+      return FluidOutput.EMPTY;
+    }
+    DataComponentPatch components = DataComponentPatch.builder()
+      .set(DataComponents.POTION_CONTENTS, new PotionContents(potion)).build();
+    return FluidOutput.fromTemplate(new FluidStackTemplate(MantleFluids.potion.get(), size, components));
   }
 
   /** Creates a fluid output for the given potion */

@@ -1,10 +1,12 @@
 package slimeknights.mantle.fluid.texture;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.ScreenEffectRenderer;
+import net.minecraft.client.renderer.state.level.PlayerRenderState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.environment.FogEnvironment;
 import net.minecraft.resources.Identifier;
@@ -12,7 +14,6 @@ import net.minecraft.util.ARGB;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidType;
 import org.joml.Vector4f;
-import slimeknights.mantle.client.render.FluidRenderer;
 
 import javax.annotation.Nullable;
 
@@ -49,11 +50,16 @@ public class ClientTextureFluidType implements IClientFluidTypeExtensions {
   }
 
   @Override
-  public void renderOverlay(Minecraft mc, PoseStack poseStack, MultiBufferSource buffers) {
+  public void extractOverlay(Minecraft mc, LocalPlayer player, PlayerRenderState renderState, BlockPos eyePos, float brightness) {
     FluidTexture data = FluidTextureManager.getData(type);
     Identifier camera = data.camera();
     if (camera != null) {
-      FluidRenderer.renderCamera(mc, poseStack, buffers, camera, data.cameraOpacity(), data.color());
+      int color = ARGB.multiplyAlpha(ARGB.scaleRGB(data.color(), brightness), data.cameraOpacity());
+      var overlay = new PlayerRenderState.WaterOverlay(color, -player.getYRot() / 64f, player.getXRot() / 64f);
+      renderState.customFluidOverlayRenderer = (_, _, collector, poseStack, _, _, _) -> {
+        ScreenEffectRenderer.submitFluid(overlay, poseStack, collector, camera);
+        return true;
+      };
     }
   }
 

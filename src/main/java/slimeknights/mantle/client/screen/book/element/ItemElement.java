@@ -1,5 +1,6 @@
 package slimeknights.mantle.client.screen.book.element;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.util.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -130,7 +131,7 @@ public class ItemElement extends SizedBookElement {
 
   @Override
   public void mouseClicked(double mouseX, double mouseY, int mouseButton) {
-    if (mouseButton == 0 && this.isHovered(mouseX, mouseY) && this.currentItem < this.itemCycle.size()) {
+    if (mouseButton == InputConstants.MOUSE_BUTTON_LEFT && this.isHovered(mouseX, mouseY) && this.currentItem < this.itemCycle.size()) {
       if (!StringUtil.isNullOrEmpty(this.action)) {
         StringActionProcessor.process(this.action, this.parent);
       }

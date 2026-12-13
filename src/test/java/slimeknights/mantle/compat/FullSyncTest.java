@@ -23,6 +23,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
@@ -104,17 +105,17 @@ class FullSyncTest {
   @Test void entityIngredientsAcceptNativeIdsAndRetainLegacyObjects() {
     var nativeIngredient=EntityIngredient.LOADABLE.convert(JsonParser.parseString("[\"minecraft:pig\",\"minecraft:cow\"]"),"entities");
     var legacyIngredient=EntityIngredient.LOADABLE.convert(JsonParser.parseString("{\"type\":\"minecraft:pig\"}"),"entities");
-    assertThat(nativeIngredient.test(EntityType.PIG)).isTrue();
-    assertThat(nativeIngredient.test(EntityType.COW)).isTrue();
-    assertThat(nativeIngredient.test(EntityType.SHEEP)).isFalse();
-    assertThat(legacyIngredient.test(EntityType.PIG)).isTrue();
+    assertThat(nativeIngredient.test(EntityTypes.PIG)).isTrue();
+    assertThat(nativeIngredient.test(EntityTypes.COW)).isTrue();
+    assertThat(nativeIngredient.test(EntityTypes.SHEEP)).isFalse();
+    assertThat(legacyIngredient.test(EntityTypes.PIG)).isTrue();
   }
 
   @Test void entityIngredientNetworkRetainsHolderIdentity() {
     var buffer=new RegistryFriendlyByteBuf(Unpooled.buffer(),BUILT_INS);
     try {
-      EntityIngredient.LOADABLE.encode(buffer,EntityIngredient.of(EntityType.PIG,EntityType.COW));
-      assertThat(EntityIngredient.LOADABLE.decode(buffer).getTypes()).containsExactlyInAnyOrder(EntityType.PIG,EntityType.COW);
+      EntityIngredient.LOADABLE.encode(buffer,EntityIngredient.of(EntityTypes.PIG,EntityTypes.COW));
+      assertThat(EntityIngredient.LOADABLE.decode(buffer).getTypes()).containsExactlyInAnyOrder(EntityTypes.PIG,EntityTypes.COW);
     } finally { buffer.release(); }
   }
 

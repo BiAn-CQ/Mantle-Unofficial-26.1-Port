@@ -19,8 +19,9 @@ public class MantleNetwork {
    * 3: 1.11.108 - New export book command and block entity packet helpers
    * 4: Holder-based entity ingredients and expanded predicate registries
    * 5: Named fluid-container transfers synchronized with component data
+   * 6: Shared recipe type loadable synchronizes registry names
    */
-  public static final NetworkWrapper INSTANCE = new NetworkWrapper(Mantle.getResource("network"), "5");
+  public static final NetworkWrapper INSTANCE = new NetworkWrapper(Mantle.getResource("network"), "6");
 
   /**
    * Registers packets into this network

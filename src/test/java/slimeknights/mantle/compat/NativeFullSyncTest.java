@@ -187,7 +187,7 @@ class NativeFullSyncTest {
     var id=Identifier.parse("test:parent");
     var base=new RecipeHolder<>(net.minecraft.resources.ResourceKey.<Recipe<?>>create(net.minecraft.core.registries.Registries.RECIPE,id),new LegacyRecipe(child));
     var manager=mock(RecipeManager.class);
-    when(manager.recipeMap()).thenReturn(RecipeMap.create(List.of(base)));
+    when(manager.recipeMap()).thenReturn(RecipeMap.createClient(List.of(base)));
     var named=MultiNamedRecipe.getNamedRecipes(REGISTRIES,manager,RecipeType.CRAFTING,CraftingRecipe.class);
     assertThat(named).singleElement().satisfies(recipe -> {
       assertThat(recipe.recipe()).isSameAs(child);
