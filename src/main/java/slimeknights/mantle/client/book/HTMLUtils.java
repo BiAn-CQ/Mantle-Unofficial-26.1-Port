@@ -150,7 +150,7 @@ public class HTMLUtils {
         nested.add(text);
       }
       return Optional.empty();
-    }, Style.EMPTY);
+    }, null, Style.EMPTY);
 
     return group;
   }

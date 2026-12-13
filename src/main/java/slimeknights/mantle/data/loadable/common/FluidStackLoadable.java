@@ -1,10 +1,11 @@
 package slimeknights.mantle.data.loadable.common;
 
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import slimeknights.mantle.fluid.FluidType;
 import slimeknights.mantle.data.loadable.ErrorFactory;
 import slimeknights.mantle.data.loadable.Loadable;
 import slimeknights.mantle.data.loadable.Loadables;
@@ -48,11 +49,11 @@ public class FluidStackLoadable {
 
   /* Optional */
   /** Single item which may be empty with an amount of 1000 */
-  public static final Loadable<FluidStack> OPTIONAL_BUCKET = fixedSize(FluidType.BUCKET_VOLUME);
+  public static final Loadable<FluidStack> OPTIONAL_BUCKET = fixedSize(FluidInstance.BUCKET_VOLUME);
   /** Loadable for a stack that may be empty with variable count */
   public static final RecordLoadable<FluidStack> OPTIONAL_STACK = RecordLoadable.create(FLUID, AMOUNT, (fluid, count) -> makeStack(fluid, count, DataComponentPatch.EMPTY));
   /** Loadable for a stack that may be empty with components and an amount of 1000 */
-  public static final RecordLoadable<FluidStack> OPTIONAL_BUCKET_DATA = fixedSizeNBT(FluidType.BUCKET_VOLUME);
+  public static final RecordLoadable<FluidStack> OPTIONAL_BUCKET_DATA = fixedSizeNBT(FluidInstance.BUCKET_VOLUME);
   /** Loadable for a stack that may be empty with variable count and components */
   public static final RecordLoadable<FluidStack> OPTIONAL_STACK_DATA = RecordLoadable.create(FLUID, AMOUNT, COMPONENTS, DataComponentHelper::makeStack);
 

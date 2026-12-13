@@ -8,4 +8,4 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
-rootProject.name = 'Mantle-Unofficial-26.1-Port'
+rootProject.name = 'Mantle-Unofficial-26.4-Port'

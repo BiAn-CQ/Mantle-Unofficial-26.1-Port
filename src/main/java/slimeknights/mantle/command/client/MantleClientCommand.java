@@ -1,12 +1,19 @@
 package slimeknights.mantle.command.client;
 
+import java.util.function.Function;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.commands.suggestions.SerializableCustomSuggestion;
+import com.mojang.serialization.MapCodec;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.synchronization.SuggestionProviders;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
@@ -31,19 +38,36 @@ public class MantleClientCommand {
   @SuppressWarnings("deprecation")
   public static void init() {
     // register arguments
-    REGISTERED_BOOKS = SuggestionProviders.register(Mantle.getResource("registered_books"), (context, builder) ->
-      SharedSuggestionProvider.suggestResource(BookLoader.getAllBooks(), builder));
-    REGISTERED_BOOK_DOMAINS = SuggestionProviders.register(Mantle.getResource("registered_book_domains"), (context, builder) ->
-      SharedSuggestionProvider.suggest(BookLoader.getAllBooks().stream().map(Identifier::getNamespace).distinct(), builder));
+    REGISTERED_BOOKS = localSuggestions(builder ->
+      SuggestionContext.suggestResource(BookLoader.getAllBooks(), builder));
+    REGISTERED_BOOK_DOMAINS = localSuggestions(builder ->
+      SuggestionContext.suggest(BookLoader.getAllBooks().stream().map(Identifier::getNamespace).distinct(), builder));
 
     // source command suggestions
-    ClientSourcesCommand.registerMinecraft("blockstates", (context, builder)
-      -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.BLOCK.keySet(), builder));
-    ClientSourcesCommand.register("item_models", "models/item", ".json", (context, builder)
-      -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), builder));
+    ClientSourcesCommand.registerMinecraft("blockstates", localSuggestions(builder
+      -> SuggestionContext.suggestResource(BuiltInRegistries.BLOCK.keySet(), builder)));
+    ClientSourcesCommand.register("item_models", "models/item", ".json", localSuggestions(builder
+      -> SuggestionContext.suggestResource(BuiltInRegistries.ITEM.keySet(), builder)));
 
     // add command listener
     NeoForge.EVENT_BUS.addListener(MantleClientCommand::registerCommand);
+  }
+
+  /** Suggestions for client-only commands, evaluated against the client's data. */
+  private static SuggestionProvider<CommandSourceStack> localSuggestions(Function<SuggestionsBuilder,CompletableFuture<Suggestions>> provider) {
+    return new SerializableCustomSuggestion() {
+      private final Type<SerializableCustomSuggestion> type = new Type<>(MapCodec.unit(this), StreamCodec.unit(this));
+
+      @Override
+      public Type<SerializableCustomSuggestion> type() {
+        return type;
+      }
+
+      @Override
+      public CompletableFuture<Suggestions> generate(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
+        return provider.apply(builder);
+      }
+    }.toBrigadier();
   }
 
   /** Registers a sub command for the root Mantle client command */

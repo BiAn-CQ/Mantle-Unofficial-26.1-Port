@@ -1,5 +1,7 @@
 package slimeknights.mantle.client.screen.book.element;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -56,7 +58,7 @@ public class TextComponentElement extends SizedBookElement implements IHTML {
 
   @Override
   public void mouseClicked(double mouseX, double mouseY, int mouseButton) {
-    if (mouseButton == 0 && !lastAction.isEmpty()) {
+    if (mouseButton == InputConstants.MOUSE_BUTTON_LEFT && !lastAction.isEmpty()) {
       StringActionProcessor.process(lastAction, this.parent);
     }
   }

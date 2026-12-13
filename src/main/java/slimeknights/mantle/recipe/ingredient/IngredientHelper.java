@@ -95,10 +95,10 @@ public class IngredientHelper {
   }
   /** Resolves native fluid displays with the registry context, retaining display components. */
   public static java.util.stream.Stream<FluidStack> displayFluids(FluidIngredient ingredient) {
-    var context = new net.minecraft.util.context.ContextMap.Builder()
-      .withParameter(net.minecraft.world.item.crafting.display.SlotDisplayContext.REGISTRIES,
+    var context = net.minecraft.util.context.ContextMap.builder()
+      .set(net.minecraft.world.item.crafting.display.SlotDisplayContext.REGISTRIES,
         net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY))
-      .create(net.minecraft.world.item.crafting.display.SlotDisplayContext.CONTEXT);
+      .buildAndValidate(net.minecraft.world.item.crafting.display.SlotDisplayContext.CONTEXT);
     return ingredient.display().resolve(context, net.neoforged.neoforge.fluids.crafting.display.FluidStackContentsFactory.INSTANCE);
   }
 }

@@ -82,23 +82,23 @@ public class TagsForCommand {
    * @param subCommand  Command builder
    */
   public static void register(LiteralArgumentBuilder<CommandSourceStack> subCommand) {
-    subCommand.requires(source -> MantleCommand.requiresDebugInfoOrOp(source, MantleCommand.PERMISSION_GAME_COMMANDS))
+    subCommand
       // by registry ID
-      .then(Commands.literal("id").then(TagSourceArgument.argument().then(TagSourceArgument.valueArgument("name").executes(TagsForCommand::runForId))))
+      .then(Commands.literal("id").then(TagSourceArgument.argument().then(TagSourceArgument.valueArgument("name").executes(MantleCommand.requiresDebugInfo(TagsForCommand::runForId)))))
       // held item
       .then(Commands.literal("held")
-        .then(Commands.literal("item").executes(TagsForCommand::heldItem))
-        .then(Commands.literal("block").executes(TagsForCommand::heldBlock))
-        .then(Commands.literal("enchantment").executes(TagsForCommand::heldEnchantments))
-        .then(Commands.literal("fluid").executes(TagsForCommand::heldFluid))
-        .then(Commands.literal("entity").executes(TagsForCommand::heldEntity))
-        .then(Commands.literal("potion").executes(TagsForCommand::heldPotion)))
+        .then(Commands.literal("item").executes(MantleCommand.requiresDebugInfo(TagsForCommand::heldItem)))
+        .then(Commands.literal("block").executes(MantleCommand.requiresDebugInfo(TagsForCommand::heldBlock)))
+        .then(Commands.literal("enchantment").executes(MantleCommand.requiresDebugInfo(TagsForCommand::heldEnchantments)))
+        .then(Commands.literal("fluid").executes(MantleCommand.requiresDebugInfo(TagsForCommand::heldFluid)))
+        .then(Commands.literal("entity").executes(MantleCommand.requiresDebugInfo(TagsForCommand::heldEntity)))
+        .then(Commands.literal("potion").executes(MantleCommand.requiresDebugInfo(TagsForCommand::heldPotion))))
       // targeted
       .then(Commands.literal("targeted")
-        .then(Commands.literal("block").executes(TagsForCommand::targetedBlock))
-        .then(Commands.literal("block_entity").executes(TagsForCommand::targetedTileEntity))
-        .then(Commands.literal("fluid").executes(TagsForCommand::targetedFluid))
-        .then(Commands.literal("entity").executes(TagsForCommand::targetedEntity)));
+        .then(Commands.literal("block").executes(MantleCommand.requiresDebugInfo(TagsForCommand::targetedBlock)))
+        .then(Commands.literal("block_entity").executes(MantleCommand.requiresDebugInfo(TagsForCommand::targetedTileEntity)))
+        .then(Commands.literal("fluid").executes(MantleCommand.requiresDebugInfo(TagsForCommand::targetedFluid)))
+        .then(Commands.literal("entity").executes(MantleCommand.requiresDebugInfo(TagsForCommand::targetedEntity))));
   }
 
   /**
@@ -228,9 +228,11 @@ public class TagsForCommand {
   private static int heldEntity(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
     CommandSourceStack source = context.getSource();
     ItemStack stack = source.getPlayerOrException().getMainHandItem();
-    if (stack.getItem() instanceof SpawnEggItem egg) {
-      EntityType<?> type = SpawnEggItem.getType(stack);
-      return printOwningTags(context, BuiltInRegistries.ENTITY_TYPE, type);
+    if (stack.getItem() instanceof SpawnEggItem) {
+      var entityData = stack.get(DataComponents.ENTITY_DATA);
+      if (entityData != null) {
+        return printOwningTags(context, BuiltInRegistries.ENTITY_TYPE, entityData.type());
+      }
     }
     source.sendSuccess(() -> NO_HELD_ENTITY, true);
     return 0;

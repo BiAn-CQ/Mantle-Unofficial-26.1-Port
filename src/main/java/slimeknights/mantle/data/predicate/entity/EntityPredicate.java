@@ -1,5 +1,6 @@
 package slimeknights.mantle.data.predicate.entity;
 
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -60,7 +61,7 @@ public interface EntityPredicate extends IJsonPredicate<Entity> {
 
   // water
   /** Entities with eyes in water */
-  EntityPredicate EYES_IN_WATER = simple(entity -> entity.wasEyeInWater);
+  EntityPredicate EYES_IN_WATER = simple(entity -> entity.isEyeInFluid(FluidTags.WATER));
   /** Entities with feet in water */
   EntityPredicate FEET_IN_WATER = simple(Entity::isInWater);
   /** Entities with head and feet are in water */

@@ -66,6 +66,7 @@ class PrimitiveLoadableTest {
     EnumLoadable<Mode> loadable = new EnumLoadable<>(Mode.class);
     assertEquals(Mode.SECOND, loadable.parseString("second", "mode"));
     assertEquals("first", loadable.getString(Mode.FIRST));
+    assertThrows(IllegalArgumentException.class, () -> EnumLoadable.of(Mode.FIRST).getString(Mode.SECOND));
     assertThrows(JsonSyntaxException.class, () -> loadable.parseString("missing", "mode"));
   }
 

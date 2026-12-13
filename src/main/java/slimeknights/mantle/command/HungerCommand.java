@@ -1,7 +1,7 @@
 package slimeknights.mantle.command;
 
-import com.mojang.brigadier.arguments.FloatArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.FloatArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -24,7 +24,7 @@ public class HungerCommand {
    * @param subCommand  Command builder
    */
   public static void register(LiteralArgumentBuilder<CommandSourceStack> subCommand) {
-    subCommand = subCommand.requires(sender -> MantleCommand.hasPermission(sender, MantleCommand.PERMISSION_GAME_COMMANDS));
+    subCommand = subCommand.requires(MantleCommand.permission(MantleCommand.PERMISSION_GAME_COMMANDS));
     for (Operation operation : Operation.values()) {
       operation.register(subCommand);
     }
@@ -49,7 +49,7 @@ public class HungerCommand {
       @Override
       public void apply(FoodData food, int hunger, float saturation) {
         food.setFoodLevel(Math.max(0, food.getFoodLevel() - hunger));
-        food.setSaturation(Mth.clamp(food.getSaturationLevel() - hunger * saturation * 2, 0, food.getFoodLevel()));
+        food.setSaturation(Math.clamp(food.getSaturationLevel() - hunger * saturation * 2, 0, food.getFoodLevel()));
       }
     };
 
@@ -65,10 +65,10 @@ public class HungerCommand {
     public void register(LiteralArgumentBuilder<CommandSourceStack> subCommand) {
       subCommand.then(Commands.literal(name)
         .then(Commands.argument("targets", EntityArgument.players())
-          .then(Commands.argument("hunger", IntegerArgumentType.integer(0, 20))
+          .then(Commands.argument("hunger", IntegerArgument.integer(0, 20))
             .executes(context -> run(context, defaultSaturation))
-            .then(Commands.argument("saturation", FloatArgumentType.floatArg(0))
-              .executes(context -> run(context, FloatArgumentType.getFloat(context, "saturation")))))));
+            .then(Commands.argument("saturation", FloatArgument.floatArg(0))
+              .executes(context -> run(context, FloatArgument.getFloat(context, "saturation")))))));
     }
 
     /** Applies the arguments to the food stats */
@@ -77,7 +77,7 @@ public class HungerCommand {
     /** Applies this to the given context */
     public int run(CommandContext<CommandSourceStack> context, float saturation) throws CommandSyntaxException {
       Collection<ServerPlayer> players = EntityArgument.getPlayers(context, "targets");
-      int hunger = IntegerArgumentType.getInteger(context, "hunger");
+      int hunger = IntegerArgument.getInteger(context, "hunger");
 
       // apply to each player
       for (Player player : players) {

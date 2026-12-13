@@ -1,5 +1,6 @@
 package slimeknights.mantle.registration.deferred;
 
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
@@ -57,6 +58,6 @@ public class EntityTypeDeferredRegister extends DeferredRegisterWrapper<EntityTy
     DeferredHolder<EntityType<?>, EntityType<T>> object = register(name, sup);
     return new EntityObject<>(object, itemRegistry.register(name + "_spawn_egg",
       ItemDeferredRegister.withCurrentItemId(modID, name + "_spawn_egg",
-        () -> new SpawnEggItem(ItemDeferredRegister.bindItemProperties(new Item.Properties().spawnEgg(object.get()))))));
+        () -> new SpawnEggItem(ItemDeferredRegister.bindItemProperties(new Item.Properties().spawns(object.get()).dispensed(DispenseBehaviorIds.SPAWN_EGG))))));
   }
 }

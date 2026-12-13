@@ -1,30 +1,30 @@
 package slimeknights.mantle.registration.deferred;
 
+import com.google.common.base.Suppliers;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
-import net.neoforged.neoforge.fluids.BaseFlowingFluid.Properties;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import slimeknights.mantle.block.fluid.BurningLiquidBlock;
 import slimeknights.mantle.block.fluid.MobEffectLiquidBlock;
+import slimeknights.mantle.fluid.FluidType;
 import slimeknights.mantle.fluid.InvertedFluid;
 import slimeknights.mantle.fluid.InvertedFluidType;
+import slimeknights.mantle.fluid.MantleFlowingFluid;
 import slimeknights.mantle.fluid.TextureFluidType;
 import slimeknights.mantle.fluid.UnplaceableFluid;
 import slimeknights.mantle.registration.DelayedSupplier;
@@ -42,13 +42,11 @@ import java.util.function.Supplier;
  */
 @SuppressWarnings({"unused", "WeakerAccess"})
 public class FluidDeferredRegister extends DeferredRegisterWrapper<Fluid> {
-  private final SynchronizedDeferredRegister<FluidType> fluidTypeRegister;
   private final SynchronizedDeferredRegister<Block> blockRegister;
   private final SynchronizedDeferredRegister<Item> itemRegister;
 
   public FluidDeferredRegister(String modID) {
     super(Registries.FLUID, modID);
-    this.fluidTypeRegister = SynchronizedDeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, modID);
     this.blockRegister = SynchronizedDeferredRegister.create(DeferredRegister.createBlocks(modID));
     this.itemRegister = SynchronizedDeferredRegister.create(DeferredRegister.createItems(modID));
   }
@@ -56,20 +54,8 @@ public class FluidDeferredRegister extends DeferredRegisterWrapper<Fluid> {
   @Override
   public void register(IEventBus bus) {
     super.register(bus);
-    fluidTypeRegister.register(bus);
     blockRegister.register(bus);
     itemRegister.register(bus);
-  }
-
-  /**
-   * Registers a fluid type to the registry
-   * @param name  Name of the fluid to register
-   * @param sup   Fluid supplier
-   * @param <I>   Fluid type
-   * @return  Fluid to supply
-   */
-  public <I extends FluidType> DeferredHolder<FluidType,I> registerType(String name, Supplier<? extends I> sup) {
-    return fluidTypeRegister.register(name, sup);
   }
 
   /**
@@ -113,12 +99,12 @@ public class FluidDeferredRegister extends DeferredRegisterWrapper<Fluid> {
 
     /* Fluid type */
 
-    /** Registers the passed fluid type */
+    /** Sets the properties shared by the fluid and its forms. */
     public Builder type(Supplier<? extends FluidType> type) {
       if (this.type != null) {
         throw new IllegalStateException("Type already created for " + name);
       }
-      this.type = fluidTypeRegister.register(name, type);
+      this.type = Suppliers.memoize(type::get);
       return this;
     }
 
@@ -155,12 +141,13 @@ public class FluidDeferredRegister extends DeferredRegisterWrapper<Fluid> {
       if (this.bucket != null) {
         throw new IllegalStateException("Bucket already created for " + name);
       }
-      return bucket(itemRegister.register(name + "_bucket", ItemDeferredRegister.withCurrentItemId(modID, name + "_bucket", () -> constructor.apply(stillDelayed))));
+      return bucket(itemRegister.register(name + "_bucket", ItemDeferredRegister.withCurrentItemId(modID, name + "_bucket", () -> constructor.apply(stillDelayed))).getKey());
     }
 
     /** Creates the default bucket */
     public Builder bucket() {
-      return bucket(itemRegister.register(name + "_bucket", ItemDeferredRegister.withCurrentItemId(modID, name + "_bucket", () -> new BucketItem(stillDelayed.get(), ItemDeferredRegister.bindItemProperties(RegistrationHelper.BUCKET_PROPS)))));
+      return bucket(fluid -> new BucketItem(fluid.get(), ItemDeferredRegister.bindItemProperties(
+        RegistrationHelper.bucketProperties().dispensed(DispenseBehaviorIds.FILLED_BUCKET))));
     }
 
 
@@ -218,43 +205,34 @@ public class FluidDeferredRegister extends DeferredRegisterWrapper<Fluid> {
 
     /** Builds a flowing fluid with the default constructors */
     public FlowingFluidObject<BaseFlowingFluid> flowing() {
-      return flowing(BaseFlowingFluid.Source::new, BaseFlowingFluid.Flowing::new);
+      return flowing(MantleFlowingFluid::new);
     }
 
     /** Builds a flowing fluid with the default constructors */
     public FlowingFluidObject<InvertedFluid> invertedFlowing() {
-      return flowing(InvertedFluid.Source::new, InvertedFluid.Flowing::new);
+      return flowing(InvertedFluid::new);
     }
 
     /**
-     * Builds a flowing fluid with the given constructors
-     * @param createStill     Still constructor taking forge fluid properties, will contain the type, bucket, block, and flowing forms
-     * @param createFlowing   Flowing constructor taking forge fluid properties, will contain the type, bucket, block, and still forms
+     * Builds a fluid with source and flowing states under one registry entry.
+     * @param constructor Fluid constructor taking the builder
      * @param <F>  Type of fluids being created
      * @return  Flowing fluid object instance
      */
-    public <F extends FlowingFluid> FlowingFluidObject<F> flowing(Function<Properties,? extends F> createStill, Function<Properties,? extends F> createFlowing) {
+    public <F extends FlowingFluid> FlowingFluidObject<F> flowing(Function<FluidBuilder<?>,F> constructor) {
       if (type == null) {
         this.type();
       }
 
-      // create props with the suppliers
-      DelayedSupplier<FlowingFluid> flowingDelayed = new DelayedSupplier<>();
-      Properties props = build(type, stillDelayed, flowingDelayed);
-
-      // create fluids now that we have props
-      DeferredHolder<Fluid,F> still = registerFluid(name, () -> createStill.apply(props));
-      stillDelayed.setSupplier(() -> still.get());
-      DeferredHolder<Fluid,F> flowing = registerFluid("flowing_" + name, () -> createFlowing.apply(props));
-      flowingDelayed.setSupplier(() -> flowing.get());
-
-      // return the final nice object
-      return new FlowingFluidObject<>(resource(name), commonTag, type, still, flowing, this.block);
+      DeferredHolder<Fluid,F> fluid = registerFluid(name, () -> constructor.apply(this));
+      stillDelayed.setSupplier(fluid::get);
+      register.addAlias(resource("flowing_" + name), resource(name));
+      return new FlowingFluidObject<>(resource(name), commonTag, type, fluid, this.block);
     }
   }
 
   /** Creates properties for a fluid */
   public static BlockBehaviour.Properties createProperties(MapColor color, int lightLevel) {
-    return BlockDeferredRegister.bindBlockProperties(BlockBehaviour.Properties.of().mapColor(color).replaceable().noCollision().randomTicks().strength(100.0F).lightLevel(state -> lightLevel).pushReaction(PushReaction.DESTROY).noLootTable().liquid().sound(SoundType.EMPTY));
+    return BlockDeferredRegister.bindBlockProperties(BlockBehaviour.Properties.of().mapColor(color).replaceable().noCollision().randomTicks().strength(100.0F).lightLevel(state -> lightLevel).pushReaction(PushReaction.POPPED).noLootTable().liquid().noSound());
   }
 }

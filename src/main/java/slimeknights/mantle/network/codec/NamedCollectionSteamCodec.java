@@ -1,6 +1,6 @@
 package slimeknights.mantle.network.codec;
 
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
@@ -26,12 +26,12 @@ public interface NamedCollectionSteamCodec<T extends IdAwareObject> extends Stre
   Streamable<T> streamable();
 
   /** Gets the context without ID. Used for both encoding and decoding. */
-  default TypedMapBuilder encoderContext(RegistryAccess access) {
+  default TypedMapBuilder encoderContext(HolderGetter.Provider access) {
     return ContextKey.lookupContext(access);
   }
 
   /** Gets the context for the given ID. By default, includes ID, debug, and registry lookup. Used specifically on decoding. */
-  default TypedMapBuilder decoderContext(Identifier id, RegistryAccess access) {
+  default TypedMapBuilder decoderContext(Identifier id, HolderGetter.Provider access) {
     return encoderContext(access)
       .put(ContextKey.ID, id)
       .put(ContextKey.DEBUG, debugName() + ' ' + id);
@@ -39,7 +39,7 @@ public interface NamedCollectionSteamCodec<T extends IdAwareObject> extends Stre
 
   @Override
   default void encode(RegistryFriendlyByteBuf buffer, Collection<T> collection) {
-    TypedMap context = encoderContext(buffer.registryAccess()).build();
+    TypedMap context = encoderContext(buffer.registries()).build();
     Streamable<T> streamable = streamable();
     buffer.writeVarInt(collection.size());
     for (T value : collection) {
@@ -59,7 +59,7 @@ public interface NamedCollectionSteamCodec<T extends IdAwareObject> extends Stre
   @Override
   default Collection<T> decode(RegistryFriendlyByteBuf buffer) {
     int size = buffer.readVarInt();
-    RegistryAccess access = buffer.registryAccess();
+    HolderGetter.Provider access = buffer.registries();
     List<T> collection = new ArrayList<>(size);
     for (int i = 0; i < size; i++) {
       Identifier id = buffer.readIdentifier();

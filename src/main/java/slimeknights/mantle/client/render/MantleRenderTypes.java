@@ -1,17 +1,25 @@
 package slimeknights.mantle.client.render;
 
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.AddressMode;
-import com.mojang.blaze3d.textures.FilterMode;
-import net.minecraft.client.renderer.RenderPipelines;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.OutputTarget;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import slimeknights.mantle.Mantle;
+
+import javax.annotation.Nullable;
+import java.util.EnumMap;
+import java.util.Map;
 
 /**
  * Class for render types defined by Mantle
@@ -26,40 +34,48 @@ public final class MantleRenderTypes {
   public static final RenderType FLUID = ENTITY_TRANSLUCENT_NO_CULL;
 
   /** Render type used for the structure renderer. */
-  public static final RenderPipeline TRANSLUCENT_FULLBRIGHT_PIPELINE = RenderPipeline.builder(RenderPipelines.BLOCK_SNIPPET)
-    .withLocation(Mantle.getResource("pipeline/translucent_fullbright"))
-    .withVertexShader(Mantle.getResource("core/block_fullbright"))
-    .withShaderDefine("ALPHA_CUTOUT", 0.01f)
-    .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-    .build();
+  public static final RenderPipeline TRANSLUCENT_FULLBRIGHT_PIPELINE = createFullbrightPipeline(null);
+
+  private static final Map<OitStage,RenderPipeline> FULLBRIGHT_OIT = new EnumMap<>(OitStage.class);
+
+  static {
+    for (OitStage stage : OitStage.values()) {
+      FULLBRIGHT_OIT.put(stage, createFullbrightPipeline(stage));
+    }
+  }
+
+  static RenderPipeline fullbrightPipeline(@Nullable OitStage stage) {
+    return stage == null ? TRANSLUCENT_FULLBRIGHT_PIPELINE : FULLBRIGHT_OIT.get(stage);
+  }
+
+  private static RenderPipeline createFullbrightPipeline(@Nullable OitStage stage) {
+    RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+      .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+      .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+      .withBindGroupLayout(BindGroupLayouts.FOG)
+      .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+      .withVertexBinding(0, DefaultVertexFormat.BLOCK)
+      .withPrimitiveTopology(PrimitiveTopology.QUADS)
+      .withVertexShader(Mantle.getResource("core/block_fullbright"))
+      .withFragmentShader("core/block")
+      .withShaderDefine("ALPHA_CUTOUT", 0.01f);
+    return RenderPipelines.finishDynamicPipeline(builder, Mantle.getResource("translucent_fullbright"), true, stage,
+      pipeline -> pipeline.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).withDepthStencilState(DepthStencilState.DEFAULT),
+      null, null, pipeline -> pipeline.withBindGroupLayout(BindGroupLayouts.SAMPLER2), null);
+  }
 
   public static final RenderType TRANSLUCENT_FULLBRIGHT = RenderType.create(
     Mantle.modId + ":translucent_fullbright",
-    blockAtlasSetup(TRANSLUCENT_FULLBRIGHT_PIPELINE, true, true));
-
-  private static RenderSetup blockAtlasSetup(RenderPipeline pipeline, boolean sort, boolean affectsCrumbling) {
-    RenderSetup.RenderSetupBuilder builder = RenderSetup.builder(pipeline)
+    RenderSetup.builder(MantleRenderTypes::fullbrightPipeline)
       .withTexture(
         "Sampler0",
         TextureAtlas.LOCATION_BLOCKS,
         () -> RenderSystem.getSamplerCache().getSampler(
           AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE,
           FilterMode.LINEAR, FilterMode.NEAREST, true))
-      // BLOCK_SNIPPET declares Sampler2 and reads the packed UV2 coordinates
-      // emitted by FluidRenderer. Without the lightmap binding the geometry is
-      // submitted, but the 26.1 block shader cannot produce a visible result.
       .useLightmap()
-      .bufferSize(256);
-    if (sort) {
-      builder.sortOnUpload();
-      // Match vanilla's translucent moving-block setup. Deferred block entity
-      // geometry is composited through this target instead of the main target.
-      builder.setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET);
-    }
-    if (affectsCrumbling) {
-      builder.affectsCrumbling();
-      builder.setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE);
-    }
-    return builder.createRenderSetup();
-  }
+      .sortOnUpload()
+      .affectsCrumbling()
+      .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+      .createRenderSetup());
 }

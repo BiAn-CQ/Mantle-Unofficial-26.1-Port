@@ -7,12 +7,11 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.fluids.FluidType;
+import slimeknights.mantle.fluid.FluidType;
 import slimeknights.mantle.recipe.ingredient.FluidIngredient;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
@@ -24,15 +23,13 @@ public class FlowingFluidObject<F extends FlowingFluid> extends FluidObject<F> {
   /** Tag in the mod namespace, exact match */
   @Getter @Nonnull
   private final TagKey<Fluid> localTag;
-  private final net.minecraft.core.Holder<Fluid> flowing;
   @Nullable
   private final Supplier<? extends LiquidBlock> block;
 
   /** Main constructor */
-  public FlowingFluidObject(Identifier id, @Nullable String tagName, Supplier<? extends FluidType> type, net.minecraft.core.Holder<Fluid> still, net.minecraft.core.Holder<Fluid> flowing, @Nullable Supplier<? extends LiquidBlock> block) {
+  public FlowingFluidObject(Identifier id, @Nullable String tagName, Supplier<? extends FluidType> type, net.minecraft.core.Holder<Fluid> still, @Nullable Supplier<? extends LiquidBlock> block) {
     super(id, tagName, type, still);
     this.localTag = FluidTags.create(id);
-    this.flowing = flowing;
     this.block = block;
   }
 
@@ -46,17 +43,13 @@ public class FlowingFluidObject<F extends FlowingFluid> extends FluidObject<F> {
   }
 
   /**
-   * Gets the flowing form of this fluid
-   * @return  flowing form
+   * Gets the fluid that owns the flowing states.
    */
-  @SuppressWarnings("unchecked")
   public F getFlowing() {
-    return (F)flowing.value();
+    return get();
   }
 
-  public net.minecraft.core.Holder<Fluid> getFlowingHolder() { return flowing; }
-
-  @Override public net.minecraft.core.HolderSet<Fluid> holderSet() { return net.minecraft.core.HolderSet.direct(getHolder(), getFlowingHolder()); }
+  public net.minecraft.core.Holder<Fluid> getFlowingHolder() { return getHolder(); }
 
   /**
    * Gets the block form of this fluid

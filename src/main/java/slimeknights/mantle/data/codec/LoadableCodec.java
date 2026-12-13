@@ -32,7 +32,7 @@ public record LoadableCodec<T>(SimpleJsonDeserializer<? extends T> deserializer,
   public static <O> TypedMapBuilder prepareContext(DynamicOps<O> ops) {
     TypedMapBuilder builder = TypedMap.builder();
     if (ops instanceof RegistryOps<?> registryOps) {
-      builder.put(ContextKey.REGISTRY_LOOKUP, registryOps.lookupProvider);
+      builder.put(ContextKey.REGISTRY_LOOKUP, registryOps.getterProvider);
       builder.put(ContextKey.CONDITION_CONTEXT, MantleCodecs.CONDITION_CONTEXT.parse(ops, ops.empty()).result().orElse(IContext.EMPTY));
     }
     return builder;

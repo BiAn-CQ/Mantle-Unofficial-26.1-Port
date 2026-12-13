@@ -1,5 +1,6 @@
 package slimeknights.mantle.recipe.condition;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
@@ -31,6 +32,14 @@ public class TagFilledCondition<T> extends TagCondition<T> implements LootItemCo
   public boolean test(IContext context) {
     return !context.getTag(tag).isEmpty();
   }
+
+  @Override
+  public Boolean constantValue(ConstantConditionEvaluationContext context) {
+    return null;
+  }
+
+  @Override
+  public void validate(ValidationContext context) {}
 
   @Override
   public boolean test(LootContext context) {

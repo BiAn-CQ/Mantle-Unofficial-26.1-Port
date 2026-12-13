@@ -19,8 +19,7 @@ public class ClearBookCacheCommand {
    * @param subCommand  Command builder
    */
   public static void register(LiteralArgumentBuilder<CommandSourceStack> subCommand) {
-    subCommand.requires(source -> source.getEntity() instanceof AbstractClientPlayer)
-              .then(Commands.argument("id", IdentifierArgument.id()).suggests(MantleClientCommand.REGISTERED_BOOKS)
+    subCommand.then(Commands.argument("id", IdentifierArgument.id()).suggests(MantleClientCommand.REGISTERED_BOOKS)
                             .executes(ClearBookCacheCommand::runBook))
               .executes(ClearBookCacheCommand::runAll);
   }
@@ -32,7 +31,9 @@ public class ClearBookCacheCommand {
    */
   private static int runBook(CommandContext<CommandSourceStack> context) {
     Identifier book = IdentifierArgument.getId(context, "id");
-    clearBookCache(book);
+    if (context.getSource().getEntity() instanceof AbstractClientPlayer) {
+      clearBookCache(book);
+    }
     return 0;
   }
 
@@ -42,7 +43,9 @@ public class ClearBookCacheCommand {
    * @return  Integer return
    */
   private static int runAll(CommandContext<CommandSourceStack> context) {
-    clearBookCache(null);
+    if (context.getSource().getEntity() instanceof AbstractClientPlayer) {
+      clearBookCache(null);
+    }
     return 0;
   }
 

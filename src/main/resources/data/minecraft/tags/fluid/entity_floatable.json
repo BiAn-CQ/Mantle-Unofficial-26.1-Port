@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "mantle:beetroot_soup",
+      "required": false
+    },
+    {
+      "id": "mantle:honey",
+      "required": false
+    },
+    {
+      "id": "mantle:mushroom_stew",
+      "required": false
+    },
+    {
+      "id": "mantle:rabbit_stew",
+      "required": false
+    }
+  ]
+}

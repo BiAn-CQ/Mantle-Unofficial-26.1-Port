@@ -10,7 +10,7 @@ import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
@@ -126,8 +126,8 @@ public class StructureElement extends SizedBookElement {
       }
 
       if (!quads.isEmpty()) {
-        AbstractTexture blockAtlas = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
-        TextureSetup textureSetup = TextureSetup.singleTexture(blockAtlas.getTextureView(), blockAtlas.getSampler());
+        TextureHandle blockAtlas = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
+        TextureSetup textureSetup = TextureSetup.singleTexture(blockAtlas.textureView(), blockAtlas.sampler());
         graphics.submitGuiElementRenderState(new BlockStructureGuiRenderState(
           graphics.pose(), quads, textureSetup, new ScreenRectangle(this.x, this.y, this.width, this.height)));
       }

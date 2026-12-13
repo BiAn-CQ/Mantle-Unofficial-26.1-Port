@@ -1,5 +1,7 @@
 package slimeknights.mantle.command;
 
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -7,7 +9,7 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -29,7 +31,7 @@ public class SourcesCommand {
 
   /** Registers this command with the builder */
   public static void register(LiteralArgumentBuilder<CommandSourceStack> subCommand) {
-    subCommand = subCommand.requires(source -> MantleCommand.hasPermission(source, MantleCommand.PERMISSION_EDIT_SPAWN));
+    subCommand = subCommand.requires(MantleCommand.permission(MantleCommand.PERMISSION_EDIT_SPAWN));
     subCommand.then(Commands.literal("path")
       .then(Commands.argument("path", IdentifierArgument.id())
         .executes(context -> run(context, context.getSource().getServer().getResourceManager(), IdentifierArgument.getId(context, "path")))));
@@ -72,20 +74,20 @@ public class SourcesCommand {
 
   /** Creates a suggestion provider that suggests any value in a data pack folder */
   public static SuggestionProvider<CommandSourceStack> suggestFolder(FileToIdConverter converter) {
-    return (context, builder) -> SharedSuggestionProvider.suggestResource(
-      converter.listMatchingResources(context.getSource().getServer().getResourceManager()).keySet().stream().map(converter::fileToId), builder);
+    return SuggestionProviders.serverOnly((server, context, builder) -> SuggestionContext.suggestResource(
+      converter.listMatchingResources(server.getResourceManager()).keySet().stream().map(converter::fileToId), builder));
   }
 
   /** Helper to allow adding custom folders to the sources command */
   public record SourceFolder(String argument, String folder, String extension, SuggestionProvider<CommandSourceStack> suggestionProvider) {}
 
   /** Suggests value for the given folder */
-  public static void register(String argument, String folder, String extension, SuggestionProvider<CommandSourceStack> suggestionProvider) {
-    FOLDERS.add(new SourceFolder(argument, folder, extension, suggestionProvider));
+  public static void register(String argument, String folder, String extension, ServerOnlyCustomSuggestion suggestionProvider) {
+    FOLDERS.add(new SourceFolder(argument, folder, extension, SuggestionProviders.serverOnly(suggestionProvider)));
   }
 
   /** Suggests values using the passed suggestion provider */
   public static void register(String folder, SuggestionProvider<CommandSourceStack> suggestionProvider) {
-    register(folder, folder, ".json", suggestionProvider);
+    FOLDERS.add(new SourceFolder(folder, folder, ".json", suggestionProvider));
   }
 }

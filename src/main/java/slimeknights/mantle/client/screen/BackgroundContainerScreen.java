@@ -1,10 +1,10 @@
 package slimeknights.mantle.client.screen;
 
+import net.minecraft.client.gui.GuiPipeline;
 import lombok.RequiredArgsConstructor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.MenuScreens.ScreenConstructor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -27,9 +27,9 @@ public class BackgroundContainerScreen<T extends AbstractContainerMenu> extends 
   }
 
   @Override
-  public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
-    super.extractBackground(graphics, mouseX, mouseY, partialTicks);
-    graphics.blit(RenderPipelines.GUI_TEXTURED, this.background, this.leftPos, this.topPos,
+  public void extractBackground(GuiGraphicsExtractor graphics) {
+    super.extractBackground(graphics);
+    graphics.blit(GuiPipeline.TEXTURED, this.background, this.leftPos, this.topPos,
       0, 0, this.imageWidth, this.imageHeight, 256, 256);
   }
 

@@ -1,10 +1,10 @@
 package slimeknights.mantle.registration.deferred;
 
 import net.minecraft.core.Registry;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import net.minecraft.core.Registry;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.function.Supplier;
@@ -35,6 +35,12 @@ public class SynchronizedDeferredRegister<T> {
   public <I extends T> DeferredHolder<T,I> register(final String name, final Supplier<? extends I> sup) {
     synchronized (internal) {
       return internal.register(name, sup);
+    }
+  }
+
+  public void addAlias(Identifier from, Identifier to) {
+    synchronized (internal) {
+      internal.addAlias(from, to);
     }
   }
 

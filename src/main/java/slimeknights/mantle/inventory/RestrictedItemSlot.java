@@ -10,7 +10,7 @@ public class RestrictedItemSlot extends Slot {
   private final Item allowedItem;
 
   public RestrictedItemSlot(Item item, Container inventoryIn, int index, int xPosition, int yPosition) {
-    super(inventoryIn, index, xPosition, yPosition);
+    super(inventoryIn, index, xPosition, yPosition, Section.CONTAINER);
     this.allowedItem = item;
   }
 

@@ -1,5 +1,6 @@
 package slimeknights.mantle.client.screen.book;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementNode;
@@ -15,7 +16,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.ClientAdvancements;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -23,7 +23,7 @@ import net.minecraft.util.Mth;
 import org.joml.Matrix3x2fStack;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import slimeknights.mantle.client.book.data.BookData;
 import slimeknights.mantle.client.book.data.PageData;
 import slimeknights.mantle.client.book.data.SectionData;
@@ -62,6 +62,8 @@ public class BookScreen extends Screen {
 
   // Cached instance of Minecraft fonts
   @Nullable
+  private static final Identifier UNIFORM_FONT_ID = Identifier.withDefaultNamespace("uniform");
+  private static final Identifier ALT_FONT_ID = Identifier.withDefaultNamespace("alt");
   private static Font uniformFont;
   @Nullable
   private static Font altFont;
@@ -121,12 +123,12 @@ public class BookScreen extends Screen {
       altFont = new Font(new Font.Provider() {
         @Override
         public GlyphSource glyphs(net.minecraft.network.chat.FontDescription font) {
-          return resourceManager.fontSets.get(Minecraft.ALT_FONT).source(false);
+          return resourceManager.fontSets.get(ALT_FONT_ID).source(false);
         }
 
         @Override
         public EffectGlyph effect() {
-          return resourceManager.fontSets.get(Minecraft.ALT_FONT).whiteGlyph();
+          return resourceManager.fontSets.get(ALT_FONT_ID).whiteGlyph();
         }
       });
     }
@@ -140,12 +142,12 @@ public class BookScreen extends Screen {
       uniformFont = new Font(new Font.Provider() {
         @Override
         public GlyphSource glyphs(net.minecraft.network.chat.FontDescription font) {
-          return resourceManager.fontSets.get(Minecraft.UNIFORM_FONT).source(false);
+          return resourceManager.fontSets.get(UNIFORM_FONT_ID).source(false);
         }
 
         @Override
         public EffectGlyph effect() {
-          return resourceManager.fontSets.get(Minecraft.UNIFORM_FONT).whiteGlyph();
+          return resourceManager.fontSets.get(UNIFORM_FONT_ID).whiteGlyph();
         }
       });
     }
@@ -182,7 +184,10 @@ public class BookScreen extends Screen {
   }
 
   @Override
-  public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX ,int mouseY, float partialTicks) {
+  public void extractRenderState(GuiGraphicsExtractor graphics) {
+    int mouseX = graphics.mouseX();
+    int mouseY = graphics.mouseY();
+    float partialTicks = graphics.partialTicks();
     if(this.minecraft == null) {
       return;
     }
@@ -272,7 +277,7 @@ public class BookScreen extends Screen {
       }
     }
 
-    super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+    super.extractRenderState(graphics);
   }
 
   private boolean shouldRenderPage(int pageNum, boolean rightSide) {
@@ -293,16 +298,16 @@ public class BookScreen extends Screen {
     int centerY = this.height / 2 - PAGE_HEIGHT_UNSCALED / 2;
 
     int coverTint = ARGB.color(255, (int)(coverColor.x() * 255), (int)(coverColor.y() * 255), (int)(coverColor.z() * 255));
-    graphics.blit(RenderPipelines.GUI_TEXTURED, cover, centerX, centerY, 0, 0, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, TEX_SIZE, TEX_SIZE, coverTint);
+    graphics.blit(GuiPipeline.TEXTURED, cover, centerX, centerY, 0, 0, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, TEX_SIZE, TEX_SIZE, coverTint);
 
     Matrix3x2fStack matrixStack = graphics.pose();
     if (!this.book.appearance.title.isEmpty()) {
-      graphics.blit(RenderPipelines.GUI_TEXTURED, cover, centerX, centerY, 0, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, TEX_SIZE, TEX_SIZE, -1);
+      graphics.blit(GuiPipeline.TEXTURED, cover, centerX, centerY, 0, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, TEX_SIZE, TEX_SIZE, -1);
 
       matrixStack.pushMatrix();
 
       int width = this.font.width(this.book.appearance.title);
-      float scale = Mth.clamp((float)PAGE_WIDTH / width, 0F, 2.5F);
+      float scale = Math.clamp((float)PAGE_WIDTH / width, 0F, 2.5F);
 
       matrixStack.scale(scale, scale);
 
@@ -314,7 +319,7 @@ public class BookScreen extends Screen {
       matrixStack.pushMatrix();
 
       int width = this.font.width(this.book.appearance.subtitle);
-      float scale = Mth.clamp((float)PAGE_WIDTH / width, 0F, 1.5F);
+      float scale = Math.clamp((float)PAGE_WIDTH / width, 0F, 1.5F);
 
       matrixStack.scale(scale, scale);
       graphics.text(this.font, this.book.appearance.subtitle, (int)((this.width / 2F) / scale + 7 - width / 2F), (int)((this.height / 2F + 100 - fontRenderer.lineHeight * 2) / scale), this.book.appearance.getCoverTextColor(), true);
@@ -324,16 +329,16 @@ public class BookScreen extends Screen {
 
   private void renderUnderLayer(GuiGraphicsExtractor graphics, Vector3f coverColor) {
     int tint = ARGB.color(255, (int)(coverColor.x() * 255), (int)(coverColor.y() * 255), (int)(coverColor.z() * 255));
-    graphics.blit(RenderPipelines.GUI_TEXTURED, this.book.appearance.getBookTexture(), this.width / 2 - PAGE_WIDTH_UNSCALED, this.height / 2 - PAGE_HEIGHT_UNSCALED / 2, 0, 0, PAGE_WIDTH_UNSCALED * 2, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED * 2, PAGE_HEIGHT_UNSCALED, TEX_SIZE, TEX_SIZE, tint);
+    graphics.blit(GuiPipeline.TEXTURED, this.book.appearance.getBookTexture(), this.width / 2 - PAGE_WIDTH_UNSCALED, this.height / 2 - PAGE_HEIGHT_UNSCALED / 2, 0, 0, PAGE_WIDTH_UNSCALED * 2, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED * 2, PAGE_HEIGHT_UNSCALED, TEX_SIZE, TEX_SIZE, tint);
   }
 
   private void renderPageBackground(GuiGraphicsExtractor graphics, boolean rightSide) {
     Vector3f pageTint = splitRGB(this.book.appearance.getPageTint());
     int pageTintColor = ARGB.color(255, (int)(pageTint.x() * 255), (int)(pageTint.y() * 255), (int)(pageTint.z() * 255));
     if(!rightSide) {
-      graphics.blit(RenderPipelines.GUI_TEXTURED, book.appearance.getBookTexture(), this.width / 2 - PAGE_WIDTH_UNSCALED, this.height / 2 - PAGE_HEIGHT_UNSCALED / 2, 0, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, TEX_SIZE, TEX_SIZE, pageTintColor);
+      graphics.blit(GuiPipeline.TEXTURED, book.appearance.getBookTexture(), this.width / 2 - PAGE_WIDTH_UNSCALED, this.height / 2 - PAGE_HEIGHT_UNSCALED / 2, 0, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, TEX_SIZE, TEX_SIZE, pageTintColor);
     } else {
-      graphics.blit(RenderPipelines.GUI_TEXTURED, book.appearance.getBookTexture(), this.width / 2, this.height / 2 - PAGE_HEIGHT_UNSCALED / 2, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, TEX_SIZE, TEX_SIZE, pageTintColor);
+      graphics.blit(GuiPipeline.TEXTURED, book.appearance.getBookTexture(), this.width / 2, this.height / 2 - PAGE_HEIGHT_UNSCALED / 2, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, PAGE_WIDTH_UNSCALED, PAGE_HEIGHT_UNSCALED, TEX_SIZE, TEX_SIZE, pageTintColor);
     }
   }
 
@@ -411,19 +416,19 @@ public class BookScreen extends Screen {
   public void tick() {
     super.tick();
 
-    this.previousArrow.visible = this.page != -1 && drawArrows;
-    this.nextArrow.visible = this.page + 1 < this.book.getFullPageCount(this.advancementCache) && drawArrows;
-    this.backArrow.visible = this.oldPage >= -1 && drawArrows;
+    this.previousArrow.setVisible(this.page != -1 && drawArrows);
+    this.nextArrow.setVisible(this.page + 1 < this.book.getFullPageCount(this.advancementCache) && drawArrows);
+    this.backArrow.setVisible(this.oldPage >= -1 && drawArrows);
 
     if (this.page == -1) {
       this.nextArrow.setX(this.width / 2 + 80);
-      this.indexArrow.visible = false;
+      this.indexArrow.setVisible(false);
     } else {
       this.previousArrow.setX(this.width / 2 - 184);
       this.nextArrow.setX(this.width / 2 + 165);
 
       SectionData index = this.book.findSection("index", this.advancementCache);
-      this.indexArrow.visible = index != null && (this.page - 1) * 2 + 2 > index.getPageCount() && drawArrows;
+      this.indexArrow.setVisible(index != null && (this.page - 1) * 2 + 2 > index.getPageCount() && drawArrows);
     }
 
     this.previousArrow.setY(this.height / 2 + 75);
@@ -465,15 +470,15 @@ public class BookScreen extends Screen {
     int keyCode = event.key();
 
     switch (keyCode) {
-      case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_A -> {
+      case InputConstants.KEY_LEFT, InputConstants.KEY_A -> {
         previousPage();
         return true;
       }
-      case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_D -> {
+      case InputConstants.KEY_RIGHT, InputConstants.KEY_D -> {
         nextPage();
         return true;
       }
-      case GLFW.GLFW_KEY_F3 -> {
+      case InputConstants.KEY_F3 -> {
         debug = !debug;
         return true;
       }
@@ -638,7 +643,7 @@ public class BookScreen extends Screen {
       return -1;
     }
 
-    return (int) ((Minecraft.getInstance().mouseHandler.xpos() * this.width / this.minecraft.getWindow().getScreenWidth() - this.leftOffset(rightSide)) / PAGE_SCALE);
+    return (int) ((Minecraft.getInstance().mouseHandler.getScaledXPos(this.minecraft.getWindow()) - this.leftOffset(rightSide)) / PAGE_SCALE);
   }
 
   protected int getMouseY() {
@@ -647,7 +652,7 @@ public class BookScreen extends Screen {
       return -1;
     }
 
-    return (int) ((Minecraft.getInstance().mouseHandler.ypos() * this.height / this.minecraft.getWindow().getScreenHeight() - 1 - this.topOffset()) / PAGE_SCALE);
+    return (int) ((Minecraft.getInstance().mouseHandler.getScaledYPos(this.minecraft.getWindow()) - 1 - this.topOffset()) / PAGE_SCALE);
   }
 
   public int openPage(int page) {
@@ -862,35 +867,21 @@ public class BookScreen extends Screen {
     }
 
     @Override
-    public void onUpdateAdvancementProgress(AdvancementNode advancement, AdvancementProgress advancementProgress) {
-      this.progress.put(advancement.advancement(), advancementProgress);
+    public void onAdvancementsUpdated() {
+      this.onAdvancementsCleared();
+      var connection = Minecraft.getInstance().getConnection();
+      if (connection != null) {
+        var advancements = connection.getAdvancements();
+        for (AdvancementNode node : advancements.tree().nodes()) {
+          this.nameCache.put(node.holder().id(), node.advancement());
+        }
+        advancements.progress().forEach((holder, status) -> this.progress.put(holder.value(), status));
+      }
     }
 
     @Override
     public void onSelectedTabChanged(@Nullable AdvancementHolder selectedTab) {
-      // noop
-    }
-
-    @Override
-    public void onAddAdvancementRoot(AdvancementNode advancement) {
-      this.nameCache.put(advancement.holder().id(), advancement.advancement());
-    }
-
-    @Override
-    public void onRemoveAdvancementRoot(AdvancementNode advancement) {
-      this.progress.remove(advancement.advancement());
-      this.nameCache.remove(advancement.holder().id());
-    }
-
-    @Override
-    public void onAddAdvancementTask(AdvancementNode advancement) {
-      this.nameCache.put(advancement.holder().id(), advancement.advancement());
-    }
-
-    @Override
-    public void onRemoveAdvancementTask(AdvancementNode advancement) {
-      this.progress.remove(advancement.advancement());
-      this.nameCache.remove(advancement.holder().id());
+      // The selected advancement tab is independent of the book.
     }
 
     @Override

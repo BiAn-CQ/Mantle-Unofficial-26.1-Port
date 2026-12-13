@@ -5,7 +5,7 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.minecraft.world.level.material.Fluid;
 
 public class ClientPotionFluidType extends ClientTextureFluidType {
   public static final FluidTintSource TINT = new FluidTintSource() {
@@ -15,5 +15,5 @@ public class ClientPotionFluidType extends ClientTextureFluidType {
       return contents == null ? 0xFFF800F8 : 0xFF000000 | contents.getColor();
     }
   };
-  public ClientPotionFluidType(FluidType type) { super(type); }
+  public ClientPotionFluidType(Fluid type) { super(type); }
 }

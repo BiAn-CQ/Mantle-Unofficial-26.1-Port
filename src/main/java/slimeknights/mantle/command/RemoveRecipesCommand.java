@@ -1,19 +1,19 @@
 package slimeknights.mantle.command;
 
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import com.mojang.datafixers.util.Either;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
-import net.minecraft.commands.arguments.ResourceOrTagKeyArgument;
+import net.minecraft.commands.arguments.ResourceOrTagArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -77,8 +77,8 @@ public class RemoveRecipesCommand {
   public static FileToIdConverter PRESETS = FileToIdConverter.json("mantle/remove_recipes");
 
   /** Suggestion builder for recipe IDs */
-  private static final SuggestionProvider<CommandSourceStack> SUGGESTS_RECIPES = (context, builder)
-    -> SharedSuggestionProvider.suggestResource(context.getSource().getServer().getRecipeManager().getRecipes().stream().map(RecipeHolder::id).map(ResourceKey::identifier), builder);
+  private static final SuggestionProvider<CommandSourceStack> SUGGESTS_RECIPES = SuggestionProviders.serverOnly((server, context, builder)
+    -> SuggestionContext.suggestResource(server.getRecipeManager().getRecipes().stream().map(RecipeHolder::id).map(ResourceKey::identifier), builder));
   /** Suggests presets for the command */
   private static final SuggestionProvider<CommandSourceStack> SUGGEST_PRESETS = SourcesCommand.suggestFolder(PRESETS);
 
@@ -94,14 +94,14 @@ public class RemoveRecipesCommand {
         .then(Commands.argument("preset", IdentifierArgument.id()).suggests(SUGGEST_PRESETS)
           .executes(RemoveRecipesCommand::runPreset)))
       .then(Commands.literal("result")
-        .then(Commands.argument("recipe_type", ResourceArgument.resource(context, Registries.RECIPE_TYPE))
-          .then(Commands.argument("result", ResourceOrTagKeyArgument.resourceOrTagKey(Registries.ITEM))
+        .then(Commands.argument("recipe_type", ResourceArgument.resource(Registries.RECIPE_TYPE))
+          .then(Commands.argument("result", ResourceOrTagArgument.resourceOrTag(Registries.ITEM))
             .executes(RemoveRecipesCommand::runByResult)
-            .then(Commands.argument("input", ResourceOrTagKeyArgument.resourceOrTagKey(Registries.ITEM))
+            .then(Commands.argument("input", ResourceOrTagArgument.resourceOrTag(Registries.ITEM))
               .executes(RemoveRecipesCommand::runResultInput)))))
       .then(Commands.literal("input")
-        .then(Commands.argument("recipe_type", ResourceArgument.resource(context, Registries.RECIPE_TYPE))
-          .then(Commands.argument("input", ResourceOrTagKeyArgument.resourceOrTagKey(Registries.ITEM))
+        .then(Commands.argument("recipe_type", ResourceArgument.resource(Registries.RECIPE_TYPE))
+          .then(Commands.argument("input", ResourceOrTagArgument.resourceOrTag(Registries.ITEM))
             .executes(RemoveRecipesCommand::runByInput))))
       .then(Commands.literal("id")
         .then(Commands.argument("recipe", IdentifierArgument.id()).suggests(SUGGESTS_RECIPES)
@@ -111,10 +111,8 @@ public class RemoveRecipesCommand {
   /** Gets the item predicate */
   @SuppressWarnings("deprecation")
   private static Predicate<Item> getPredicate(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
-    Either<ResourceKey<Item>, TagKey<Item>> items = ResourceOrTagKeyArgument.getResourceOrTagKey(context, name, Registries.ITEM, ITEM_NOT_FOUND).unwrap();
-    return items.map(
-      key -> item -> item.builtInRegistryHolder().is(key),
-      tag -> item -> item.builtInRegistryHolder().is(tag));
+    ResourceOrTagArgument.Result<Item> items = ResourceOrTagArgument.getResourceOrTag(context, name, Registries.ITEM);
+    return item -> items.test(item.builtInRegistryHolder());
   }
 
   /** Runs the command for provided arguments */

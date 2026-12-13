@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Lightmap;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -16,7 +16,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import slimeknights.mantle.fluid.FluidType;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -50,7 +50,7 @@ public class FluidRenderer {
 
   /** Selects native entity pipelines, including lightmap, overlay and normals. */
   public static net.minecraft.client.renderer.rendertype.RenderType getRenderType(boolean transparent, boolean cull) {
-    if (transparent) return cull ? RenderTypes.entityTranslucentCullItemTarget(TextureAtlas.LOCATION_BLOCKS) : MantleRenderTypes.ENTITY_TRANSLUCENT_NO_CULL;
+    if (transparent) return cull ? RenderTypes.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS) : MantleRenderTypes.ENTITY_TRANSLUCENT_NO_CULL;
     return cull ? RenderTypes.entityCutoutCull(TextureAtlas.LOCATION_BLOCKS) : MantleRenderTypes.ENTITY_CUTOUT_NO_CULL;
   }
   public static net.minecraft.client.renderer.rendertype.RenderType getRenderType(net.minecraft.world.level.material.Fluid fluid, boolean cull) {
@@ -312,8 +312,7 @@ public class FluidRenderer {
     if (opacity < 0xFF) {
       color = ARGB.multiplyAlpha(color, Math.max(0, opacity) / 255f);
     }
-    FluidType type = fluid.getFluid().getFluidType();
-    light = withBlockLight(light, type.getLightLevel(fluid));
+    light = withBlockLight(light, fluid.getFluid().getLightEmission());
 
     // render all given cuboids
     for (FluidCuboid cube : cubes) {
@@ -375,8 +374,11 @@ public class FluidRenderer {
    * @param cube      Fluid cuboid instance
    * @param flipGas   If true, flips gas cubes
    */
-  public static void renderScaledCuboid(PoseStack matrices, MultiBufferSource buffer, FluidCuboid cube, FluidStack fluid, float offset, int capacity, int light, boolean flipGas) {
-    renderScaledCuboid(matrices.last(), buffer.getBuffer(getRenderType(fluid.getFluid())), cube, fluid, offset, capacity, light, flipGas);
+  public static void renderScaledCuboid(PoseStack matrices, SubmitNodeCollector collector, FluidCuboid cube, FluidStack fluid, float offset, int capacity, int light, boolean flipGas) {
+    if (fluid.isEmpty() || capacity <= 0) return;
+    FluidStack snapshot = fluid.copy();
+    collector.submitCustomGeometry(matrices, getRenderType(snapshot.getFluid()),
+      (pose, buffer) -> renderScaledCuboid(pose, buffer, cube, snapshot, offset, capacity, light, flipGas));
   }
 
   /**
@@ -395,14 +397,13 @@ public class FluidRenderer {
     net.minecraft.client.renderer.block.FluidModel fluidModel = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.getFluid().defaultFluidState());
     TextureAtlasSprite still = fluidModel.stillMaterial().sprite();
     TextureAtlasSprite flowing = fluidModel.flowingMaterial().sprite();
-    FluidType type = fluid.getFluid().getFluidType();
     int color = fluidModel.fluidTintSource() == null ? -1 : fluidModel.fluidTintSource().colorAsStack(fluid);
-    light = withBlockLight(light, type.getLightLevel(fluid));
+    light = withBlockLight(light, fluid.getFluid().getLightEmission());
 
     float minY = cube.getFromScaled().y();
     float maxY = cube.getToScaled().y();
     float height = (fluid.getAmount() - offset) / capacity;
-    boolean flip = flipGas && type.isLighterThanAir();
+    boolean flip = flipGas && FluidType.isLighterThanAir(fluid.getFluid());
     float scaledY = flip ? maxY + height * (minY - maxY) : minY + height * (maxY - minY);
     renderScaledCuboid(pose, buffer, cube, scaledY, flip, still, flowing, color, light);
   }
@@ -442,10 +443,12 @@ public class FluidRenderer {
   }
 
   /** Renders every cube against the same height across the full model bounds. */
-  public static void renderScaledModel(PoseStack matrices, MultiBufferSource buffer, boolean cull, FluidModel model,
+  public static void renderScaledModel(PoseStack matrices, SubmitNodeCollector collector, boolean cull, FluidModel model,
       FluidStack fluid, float offset, int capacity, int light, boolean flipGas) {
     if (fluid.isEmpty() || capacity <= 0 || model.isEmpty()) return;
-    renderScaledModel(matrices.last(), buffer.getBuffer(getRenderType(fluid.getFluid(), cull)), model, fluid, offset, capacity, light, flipGas);
+    FluidStack snapshot = fluid.copy();
+    collector.submitCustomGeometry(matrices, getRenderType(snapshot.getFluid(), cull),
+      (pose, buffer) -> renderScaledModel(pose, buffer, model, snapshot, offset, capacity, light, flipGas));
   }
 
   /** Submit-renderer overload without a mutable pose stack or buffer lookup. */
@@ -455,19 +458,18 @@ public class FluidRenderer {
     var baked = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.getFluid().defaultFluidState());
     TextureAtlasSprite still = baked.stillMaterial().sprite();
     TextureAtlasSprite flowing = baked.flowingMaterial().sprite();
-    FluidType type = fluid.getFluid().getFluidType();
     int color = baked.fluidTintSource() == null ? -1 : baked.fluidTintSource().colorAsStack(fluid);
-    light = withBlockLight(light, type.getLightLevel(fluid));
+    light = withBlockLight(light, fluid.getFluid().getLightEmission());
     float minY = model.getMinScaled().y();
     float maxY = model.getMaxScaled().y();
     float height = (fluid.getAmount() - offset) / capacity;
-    boolean flip = flipGas && type.isLighterThanAir();
+    boolean flip = flipGas && FluidType.isLighterThanAir(fluid.getFluid());
     float scaledY = flip ? maxY + height * (minY - maxY) : minY + height * (maxY - minY);
     for (FluidCuboid cube : model.getFluids()) renderScaledCuboid(pose, buffer, cube, scaledY, flip, still, flowing, color, light);
   }
 
-  /** Same as {@link net.minecraft.client.renderer.ScreenEffectRenderer#renderFluid(Minecraft, PoseStack, ResourceLocation)} but with opacity and color control */
-  public static void renderCamera(Minecraft minecraft, PoseStack poseStack, MultiBufferSource buffers, Identifier texture, float opacity, int color) {
+  /** Submits the fluid camera overlay with its configured opacity and tint. */
+  public static void renderCamera(Minecraft minecraft, PoseStack poseStack, SubmitNodeCollector collector, Identifier texture, float opacity, int color) {
     assert minecraft.player != null;
     BlockPos pos = BlockPos.containing(minecraft.player.getX(), minecraft.player.getEyeY(), minecraft.player.getZ());
     Level level = minecraft.player.level();
@@ -476,11 +478,12 @@ public class FluidRenderer {
     int drawColor = ARGB.multiplyAlpha(ARGB.scaleRGB(baseColor, brightness), opacity);
     float yRot = -minecraft.player.getYRot() / 64;
     float xRot = minecraft.player.getXRot() / 64;
-    Matrix4f matrix = poseStack.last().pose();
-    VertexConsumer buffer = buffers.getBuffer(RenderTypes.blockScreenEffect(texture));
-    buffer.addVertex(matrix, -1, -1, -0.5f).setUv(4 + yRot, 4 + xRot).setColor(drawColor);
-    buffer.addVertex(matrix,  1, -1, -0.5f).setUv(0 + yRot, 4 + xRot).setColor(drawColor);
-    buffer.addVertex(matrix,  1,  1, -0.5f).setUv(0 + yRot, 0 + xRot).setColor(drawColor);
-    buffer.addVertex(matrix, -1,  1, -0.5f).setUv(4 + yRot, 0 + xRot).setColor(drawColor);
+    collector.submitCustomGeometry(poseStack, RenderTypes.blockScreenEffect(texture), (pose, buffer) -> {
+      Matrix4f matrix = pose.pose();
+      buffer.addVertex(matrix, -1, -1, -0.5f).setUv(4 + yRot, 4 + xRot).setColor(drawColor);
+      buffer.addVertex(matrix,  1, -1, -0.5f).setUv(yRot, 4 + xRot).setColor(drawColor);
+      buffer.addVertex(matrix,  1,  1, -0.5f).setUv(yRot, xRot).setColor(drawColor);
+      buffer.addVertex(matrix, -1,  1, -0.5f).setUv(4 + yRot, xRot).setColor(drawColor);
+    });
   }
 }

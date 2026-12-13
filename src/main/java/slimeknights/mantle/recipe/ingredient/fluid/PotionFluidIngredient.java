@@ -1,5 +1,6 @@
 package slimeknights.mantle.recipe.ingredient.fluid;
 
+import net.neoforged.neoforge.fluids.FluidInstance;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import lombok.EqualsAndHashCode;
@@ -14,7 +15,7 @@ import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import slimeknights.mantle.fluid.FluidType;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredientType;
 import slimeknights.mantle.data.codec.MantleCodecs;
@@ -106,7 +107,7 @@ public class PotionFluidIngredient extends FluidIngredient {
   public net.minecraft.world.item.crafting.display.SlotDisplay display() {
     return new net.minecraft.world.item.crafting.display.SlotDisplay.Composite(potion.stream().flatMap(holder -> fluids.stream().map(fluid ->
       (net.minecraft.world.item.crafting.display.SlotDisplay)new net.neoforged.neoforge.fluids.crafting.display.FluidStackSlotDisplay(
-        slimeknights.mantle.util.DataComponentHelper.makeStack(fluid.value(), FluidType.BUCKET_VOLUME,
+        new net.neoforged.neoforge.fluids.FluidStackTemplate(fluid, FluidInstance.BUCKET_VOLUME,
           net.minecraft.core.component.DataComponentPatch.builder().set(DataComponents.POTION_CONTENTS, new PotionContents(holder)).build())))).toList());
   }
 }

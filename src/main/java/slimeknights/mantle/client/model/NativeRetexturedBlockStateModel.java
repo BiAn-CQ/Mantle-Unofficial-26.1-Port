@@ -189,7 +189,7 @@ public final class NativeRetexturedBlockStateModel {
         Map<Direction,CuboidFace> faces = new EnumMap<>(Direction.class);
         element.faces().forEach((direction, face) -> faces.put(direction, copyFace(face, colorData.applyTo(face.faceData()))));
         result.add(new CuboidModelElement(
-            element.from(), element.to(), faces, element.rotation(), element.shade(), element.lightEmission(), colorData.applyTo(element.faceData())
+            element.from(), element.to(), faces, element.rotation(), element.shadeDirectionOverride(), element.lightEmission(), colorData.applyTo(element.faceData())
         ));
       }
       return result;

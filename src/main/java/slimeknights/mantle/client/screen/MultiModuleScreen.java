@@ -1,6 +1,7 @@
 package slimeknights.mantle.client.screen;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.Rect2i;
@@ -18,6 +19,7 @@ import java.util.List;
 /** Container screen which composes several independently positioned modules. */
 public class MultiModuleScreen<CONTAINER extends MultiModuleContainerMenu<?>> extends AbstractContainerScreen<CONTAINER> {
   protected final List<ModuleScreen<?,?>> modules = new ArrayList<>();
+  private boolean slotWidgetsDirty;
 
   public int cornerX;
   public int cornerY;
@@ -63,6 +65,7 @@ public class MultiModuleScreen<CONTAINER extends MultiModuleContainerMenu<?>> ex
     Slot current = target.slots.get(listIndex);
     if (current.x != x || current.y != y) {
       target.slots.set(listIndex, WrapperSlot.positioned(current, x, y));
+      slotWidgetsDirty = true;
     }
     if (target != this.menu) {
       this.menu.setSubContainerSlotPosition(target, listIndex, x, y);
@@ -102,6 +105,7 @@ public class MultiModuleScreen<CONTAINER extends MultiModuleContainerMenu<?>> ex
       module.init();
       this.updateSubmodule(module);
     }
+    this.updateSlotWidgets();
   }
 
   /** Legacy-named background hook used by TConstruct screens. */
@@ -112,9 +116,9 @@ public class MultiModuleScreen<CONTAINER extends MultiModuleContainerMenu<?>> ex
   }
 
   @Override
-  public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
-    super.extractBackground(graphics, mouseX, mouseY, partialTicks);
-    this.renderBg(graphics, partialTicks, mouseX, mouseY);
+  public void extractBackground(GuiGraphicsExtractor graphics) {
+    super.extractBackground(graphics);
+    this.renderBg(graphics, graphics.partialTicks(), graphics.mouseX(), graphics.mouseY());
   }
 
   /**
@@ -126,13 +130,17 @@ public class MultiModuleScreen<CONTAINER extends MultiModuleContainerMenu<?>> ex
    * the old Mantle render path without mutating 26.1's final image dimensions.
    */
   @Override
-  public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+  public void extractRenderState(GuiGraphicsExtractor graphics) {
+    if (slotWidgetsDirty) {
+      this.updateSlotWidgets();
+    }
     int oldLeft = this.leftPos;
     int oldTop = this.topPos;
     this.leftPos = this.cornerX;
     this.topPos = this.cornerY;
     try {
-      super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+      super.extractRenderState(graphics);
+      this.renderTooltip(graphics, graphics.mouseX(), graphics.mouseY());
     } finally {
       this.leftPos = oldLeft;
       this.topPos = oldTop;
@@ -153,8 +161,8 @@ public class MultiModuleScreen<CONTAINER extends MultiModuleContainerMenu<?>> ex
   }
 
   @Override
-  protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-    this.renderLabels(graphics, mouseX, mouseY);
+  protected void extractLabels(GuiGraphicsExtractor graphics) {
+    this.renderLabels(graphics, graphics.mouseX(), graphics.mouseY());
   }
 
   /** Legacy-named tooltip hook used by TConstruct screens. */
@@ -164,14 +172,8 @@ public class MultiModuleScreen<CONTAINER extends MultiModuleContainerMenu<?>> ex
     }
   }
 
-  @Override
-  protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-    super.extractTooltip(graphics, mouseX, mouseY);
-    this.renderTooltip(graphics, mouseX, mouseY);
-  }
-
   protected void drawBackground(GuiGraphicsExtractor graphics, net.minecraft.resources.Identifier background) {
-    graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, background,
+    graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, background,
       this.cornerX, this.cornerY, 0, 0, this.realWidth, this.realHeight, 256, 256);
   }
 
@@ -206,24 +208,37 @@ public class MultiModuleScreen<CONTAINER extends MultiModuleContainerMenu<?>> ex
   }
 
   @Override
-  protected void extractSlot(GuiGraphicsExtractor graphics, Slot slotIn, int mouseX, int mouseY) {
-    // Slot.index belongs to the backing inventory. The module lookup needs
-    // the flattened menu-list index instead.
-    ModuleScreen<?,?> module = this.getModuleForSlot(this.getMenu().slots.indexOf(slotIn));
-    if (module != null) {
-      Slot slot = slotIn;
-      if (slotIn instanceof WrapperSlot wrapper) {
-        slot = wrapper.parent;
-      }
-      if (!module.shouldDrawSlot(slot)) {
-        return;
-      }
+  protected void updateSlotWidgets() {
+    List<SlotWidget> widgets = new ArrayList<>(this.menu.slots.size());
+    for (int index = 0; index < this.menu.slots.size(); index++) {
+      Slot slot = this.menu.slots.get(index);
+      ModuleScreen<?,?> module = this.getModuleForSlot(index);
+      Slot original = slot instanceof WrapperSlot wrapper ? wrapper.parent : slot;
+      widgets.add(new SlotWidget(slot, this.minecraft, this.imageWidth, this.leftPos, this.topPos, SlotWidget.defaultTooltip(this.minecraft)) {
+        @Override
+        public boolean isActive() {
+          return super.isActive() && isVisible();
+        }
+
+        @Override
+        public boolean isVisible() {
+          return super.isVisible() && shouldDrawSlot(slot) && (module == null || module.shouldDrawSlot(original));
+        }
+      });
     }
-    super.extractSlot(graphics, slotIn, mouseX, mouseY);
+    this.setSlotWidgets(widgets);
+    this.slotWidgetsDirty = false;
+  }
+
+  protected boolean shouldDrawSlot(Slot slot) {
+    return true;
   }
 
   @Override
   public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    if (slotWidgetsDirty) {
+      this.updateSlotWidgets();
+    }
     ModuleScreen<?,?> module = this.getModuleForPoint(event.x(), event.y());
     if (module != null && module.handleMouseClicked(event.x(), event.y(), event.button())) {
       return true;

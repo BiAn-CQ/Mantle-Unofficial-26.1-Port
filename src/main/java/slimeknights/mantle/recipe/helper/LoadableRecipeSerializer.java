@@ -96,8 +96,8 @@ public final class LoadableRecipeSerializer {
 
     MapCodec<T> mapCodec = MapCodec.assumeMapUnsafe(codec);
     StreamCodec<RegistryFriendlyByteBuf, T> streamCodec = StreamCodec.of(
-      (buffer, recipe) -> loadable.encode(buffer, recipe, buildContext(serializerReference.get(), type, buffer.registryAccess())),
-      buffer -> loadable.decode(buffer, buildContext(serializerReference.get(), type, buffer.registryAccess()))
+      (buffer, recipe) -> loadable.encode(buffer, recipe, buildContext(serializerReference.get(), type, buffer.registries())),
+      buffer -> loadable.decode(buffer, buildContext(serializerReference.get(), type, buffer.registries()))
     );
     RecipeSerializer<T> serializer = new RecipeSerializer<>(mapCodec, streamCodec);
     serializerReference.set(serializer);
@@ -133,6 +133,9 @@ public final class LoadableRecipeSerializer {
     }
     if (type != null) {
       builder.put(TYPE, type.get());
+    }
+    if (opsOrAccess instanceof net.minecraft.core.HolderGetter.Provider lookup) {
+      builder.put(ContextKey.REGISTRY_LOOKUP, lookup);
     }
     return builder.build();
   }

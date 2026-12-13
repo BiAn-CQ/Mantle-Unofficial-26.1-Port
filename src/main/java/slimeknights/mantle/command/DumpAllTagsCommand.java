@@ -33,7 +33,7 @@ public class DumpAllTagsCommand {
    * @param subCommand  Command builder
    */
   public static void register(LiteralArgumentBuilder<CommandSourceStack> subCommand) {
-    subCommand.requires(sender -> MantleCommand.hasPermission(sender, MantleCommand.PERMISSION_EDIT_SPAWN))
+    subCommand.requires(MantleCommand.permission(MantleCommand.PERMISSION_EDIT_SPAWN))
               .executes(DumpAllTagsCommand::runAll)
               .then(TagSourceArgument.argument().executes(DumpAllTagsCommand::runType));
   }

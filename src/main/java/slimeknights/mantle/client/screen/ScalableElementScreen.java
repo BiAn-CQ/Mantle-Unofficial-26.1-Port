@@ -1,7 +1,7 @@
 package slimeknights.mantle.client.screen;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 // TODO: class needs some rewrites
@@ -18,7 +18,7 @@ public class ScalableElementScreen extends ElementScreen {
     // remainder that doesn't fit total width
     int remainder = width % this.w;
     if (remainder > 0) {
-      graphics.blit(RenderPipelines.GUI_TEXTURED, texture, xPos + width - remainder, yPos, this.x, this.y, remainder, this.h, remainder, this.h, this.texW, this.texH, -1);
+      graphics.blit(GuiPipeline.TEXTURED, texture, xPos + width - remainder, yPos, this.x, this.y, remainder, this.h, remainder, this.h, this.texW, this.texH, -1);
     }
 
     return width;
@@ -31,7 +31,7 @@ public class ScalableElementScreen extends ElementScreen {
     // remainder that doesn't fit total width
     int remainder = height % this.h;
     if (remainder > 0) {
-      graphics.blit(RenderPipelines.GUI_TEXTURED, texture, xPos, yPos + height - remainder, this.x, this.y, this.w, remainder, this.w, remainder, this.texW, this.texH, -1);
+      graphics.blit(GuiPipeline.TEXTURED, texture, xPos, yPos + height - remainder, this.x, this.y, this.w, remainder, this.w, remainder, this.texW, this.texH, -1);
     }
 
     return this.w;
@@ -58,7 +58,7 @@ public class ScalableElementScreen extends ElementScreen {
       this.draw(graphics, xPos, yPos + height - (i + 1) * this.h);
     }
     if (remainder > 0) {
-      graphics.blit(RenderPipelines.GUI_TEXTURED, texture, xPos, yPos + height - full * this.h - remainder,
+      graphics.blit(GuiPipeline.TEXTURED, texture, xPos, yPos + height - full * this.h - remainder,
         this.x, this.y, this.w, remainder, this.w, remainder, this.texW, this.texH, -1);
     }
 
@@ -85,7 +85,7 @@ public class ScalableElementScreen extends ElementScreen {
     int remainder = width % this.w;
 
     if (remainder > 0) {
-      graphics.blit(RenderPipelines.GUI_TEXTURED, texture, xPos + width - remainder, yPos, this.x, this.y, remainder, yRest, remainder, yRest, this.texW, this.texH, -1);
+      graphics.blit(GuiPipeline.TEXTURED, texture, xPos + width - remainder, yPos, this.x, this.y, remainder, yRest, remainder, yRest, this.texW, this.texH, -1);
     }
 
     return width;

@@ -23,12 +23,12 @@ public class MantleMenuTagProvider extends BuiltinRegistryTagProvider<MenuType<?
     tag(MantleTags.MenuTypes.REPLACEABLE).add(
       // generic inventories are safe
       // anything with a notable UI component where you might lose progress (e.g. crafting table) is left out
-      MenuType.GENERIC_9x1, MenuType.GENERIC_9x2, MenuType.GENERIC_9x3,
-      MenuType.GENERIC_9x4, MenuType.GENERIC_9x5, MenuType.GENERIC_9x6,
-      MenuType.SHULKER_BOX,
-      MenuType.GENERIC_3x3, MenuType.HOPPER,
-      MenuType.FURNACE, MenuType.BLAST_FURNACE, MenuType.SMOKER,
-      MenuType.BREWING_STAND
+      key(MenuType.GENERIC_9x1), key(MenuType.GENERIC_9x2), key(MenuType.GENERIC_9x3),
+      key(MenuType.GENERIC_9x4), key(MenuType.GENERIC_9x5), key(MenuType.GENERIC_9x6),
+      key(MenuType.SHULKER_BOX),
+      key(MenuType.GENERIC_3x3), key(MenuType.HOPPER),
+      key(MenuType.FURNACE), key(MenuType.BLAST_FURNACE), key(MenuType.SMOKER),
+      key(MenuType.BREWING_STAND)
     );
   }
 }

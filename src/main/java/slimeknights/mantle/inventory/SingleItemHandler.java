@@ -1,6 +1,6 @@
 package slimeknights.mantle.inventory;
 
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.item.ItemStack;
@@ -66,7 +66,7 @@ public abstract class SingleItemHandler<T extends MantleBlockEntity> extends Ite
    * Writes this module to NBT
    * @return  Module in NBT
    */
-  public CompoundTag writeToNBT(HolderLookup.Provider provider) {
+  public CompoundTag writeToNBT(HolderGetter.Provider provider) {
     return (CompoundTag)ItemStack.OPTIONAL_CODEC.encodeStart(provider.createSerializationContext(NbtOps.INSTANCE), stacks.getFirst())
       .getOrThrow(IllegalStateException::new);
   }
@@ -75,7 +75,7 @@ public abstract class SingleItemHandler<T extends MantleBlockEntity> extends Ite
    * Reads this module from NBT
    * @param nbt  NBT
    */
-  public void readFromNBT(HolderLookup.Provider provider, CompoundTag nbt) {
+  public void readFromNBT(HolderGetter.Provider provider, CompoundTag nbt) {
     stacks.set(0, ItemStack.OPTIONAL_CODEC.parse(provider.createSerializationContext(NbtOps.INSTANCE), nbt)
       .getOrThrow(IllegalStateException::new));
   }

@@ -9,7 +9,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 /** {@link DeferredHolder} for an attribute. Mostly simplifies the generics. */
 public class DeferredAttribute<T extends Attribute> extends DeferredHolder<Attribute,T> {
   protected DeferredAttribute(ResourceKey<Attribute> key) {
-    super(key);
+    super(Registries.ATTRIBUTE, key);
   }
 
   /** Creates a new instance for the given resource location */

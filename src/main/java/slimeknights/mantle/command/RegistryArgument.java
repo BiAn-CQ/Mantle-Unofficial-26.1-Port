@@ -8,17 +8,18 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import org.jetbrains.annotations.ApiStatus.Internal;
 
-import static net.minecraft.commands.synchronization.SuggestionProviders.register;
-import static slimeknights.mantle.Mantle.getResource;
+import static net.minecraft.commands.suggestions.SuggestionProviders.serverOnly;
 
 /**
  * Argument type that supports any vanilla registry. Due to the lack of context, not a true argument type but rather helpers.
@@ -40,16 +41,16 @@ public class RegistryArgument {
   /** Creates and registers all suggestion providers */
   @Internal
   public static void registerSuggestions() {
-    REGISTRY = register(getResource("registry"), (context, builder) ->
-      SharedSuggestionProvider.suggestResource(context.getSource().registryAccess().registries().map(entry -> entry.key().identifier()), builder));
+    REGISTRY = serverOnly((server, context, builder) ->
+      SuggestionContext.suggestResource(registryAccess(context).registries().map(entry -> entry.key().identifier()), builder));
     // TODO 1.21: rename to "registry_tags"
-    TAG = register(getResource("valid_tags"), (context, builder) -> {
+    TAG = serverOnly((server, context, builder) -> {
       Registry<?> result = get(context);
-      return SharedSuggestionProvider.suggestResource(result.getTags().map(net.minecraft.core.HolderSet.Named::key).map(TagKey::location), builder);
+      return SuggestionContext.suggestResource(result.getTags().map(net.minecraft.core.HolderSet.Named::key).map(TagKey::location), builder);
     });
-    VALUE = register(getResource("registry_values"), (context, builder) -> {
+    VALUE = serverOnly((server, context, builder) -> {
       Registry<?> result = get(context);
-      return SharedSuggestionProvider.suggestResource(result.keySet(), builder);
+      return SuggestionContext.suggestResource(result.keySet(), builder);
     });
   }
 
@@ -67,15 +68,22 @@ public class RegistryArgument {
    * Gets the result of this argument.
    * TODO 1.21: rename to {@code get}
    */
-  public static Registry<?> getResult(CommandContext<? extends SharedSuggestionProvider> context, String name) throws CommandSyntaxException {
+  public static Registry<?> getResult(CommandContext<?> context, String name) throws CommandSyntaxException {
     Identifier id = context.getArgument(name, Identifier.class);
-    return context.getSource().registryAccess()
+    return registryAccess(context)
                    .lookup(ResourceKey.createRegistryKey(id))
                    .orElseThrow(() -> NOT_FOUND.create(id));
   }
 
+  /** Resolves the server registries for both command execution and server-side completions. */
+  public static RegistryAccess registryAccess(CommandContext<?> context) {
+    MinecraftServer server = context.getSource() instanceof CommandSourceStack source
+      ? source.getServer() : ((SuggestionContext) context.getSource()).server();
+    return java.util.Objects.requireNonNull(server).registryAccess();
+  }
+
   /** Gets the result of this argument */
-  public static Registry<?> get(CommandContext<? extends SharedSuggestionProvider> context) throws CommandSyntaxException {
+  public static Registry<?> get(CommandContext<?> context) throws CommandSyntaxException {
     return getResult(context, "type");
   }
 }

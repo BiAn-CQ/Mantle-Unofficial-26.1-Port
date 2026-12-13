@@ -1,5 +1,6 @@
 package slimeknights.mantle.plugin.jei.fluid;
 
+import net.neoforged.neoforge.fluids.FluidInstance;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -23,7 +24,7 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import slimeknights.mantle.fluid.FluidType;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import net.neoforged.neoforge.registries.holdersets.NotHolderSet;
 import slimeknights.mantle.Mantle;
@@ -156,10 +157,10 @@ public class FluidContainerTransferCategory extends NamedRecipeCategory<IDisplay
     if (MantleFluids.potion.isBound()) {
       Identifier id = MantleFluids.potion.id().withPrefix("generated/");
       recipes.add(NamedRecipe.of(id.withSuffix("/draining"), List.of(),
-        new EmptyPotionTransfer(Ingredient.of(MantleFluids.potion), ItemOutput.fromItem(Items.BUCKET), FluidType.BUCKET_VOLUME)));
+        new EmptyPotionTransfer(Ingredient.of(MantleFluids.potion), ItemOutput.fromItem(Items.BUCKET), FluidInstance.BUCKET_VOLUME)));
       recipes.add(NamedRecipe.of(id.withSuffix("/filling"), List.of(), new FillFluidCopyDataTransfer(
         Ingredient.of(Items.BUCKET), ItemOutput.fromItem(MantleFluids.potion),
-        new SizedFluidIngredient(PotionFluidIngredient.of(new NotHolderSet<>(BuiltInRegistries.POTION, HolderSet.direct(Potions.WATER)), Tags.Fluids.POTION), FluidType.BUCKET_VOLUME))));
+        new SizedFluidIngredient(PotionFluidIngredient.of(new NotHolderSet<>(BuiltInRegistries.POTION, HolderSet.direct(Potions.WATER)), Tags.Fluids.POTION), FluidInstance.BUCKET_VOLUME))));
     }
     return List.copyOf(recipes);
   }

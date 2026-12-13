@@ -11,7 +11,7 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 /** Resource handler slot that also respects the item's own stack limit. */
 public class SmartItemHandlerSlot extends ResourceHandlerSlot {
 	public SmartItemHandlerSlot(ResourceHandler<ItemResource> itemHandler, int index, int xPosition, int yPosition) {
-		super(itemHandler, modifier(itemHandler), index, xPosition, yPosition);
+		super(itemHandler, modifier(itemHandler), index, xPosition, yPosition, Section.CONTAINER);
 	}
 
 	@SuppressWarnings("unchecked")

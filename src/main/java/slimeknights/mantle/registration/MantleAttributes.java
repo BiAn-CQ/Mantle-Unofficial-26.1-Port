@@ -45,8 +45,7 @@ public class MantleAttributes {
   /** Integer fortune bonus; the fractional part is a chance for one extra level. */
   public static final DeferredAttribute<net.minecraft.world.entity.ai.attributes.RangedAttribute> FORTUNE_BOOST = ATTRIBUTES.register("fortune_boost").sync().ranged(0, -255, 255);
 
-  // player
-  /** Multiplier to amount of gained for players. */
+  /** Multiplier for experience gained from block and entity drops. */
   public static final DeferredAttribute<PercentageAttribute> EXPERIENCE_MULTIPLIER = ATTRIBUTES.register("experience_multiplier").multiplier();
 
 
@@ -56,8 +55,7 @@ public class MantleAttributes {
     addToAll(event, KNOCKBACK_MULTIPLIER);
     addToAll(event, LOOTING_BOOST);
     addToAll(event, FORTUNE_BOOST);
-    // player attributes
-    event.add(EntityType.PLAYER, EXPERIENCE_MULTIPLIER);
+    addToAll(event, EXPERIENCE_MULTIPLIER);
   }
 
   /** Adds an attribute to all entities with the given default value. */
@@ -84,7 +82,7 @@ public class MantleAttributes {
   /** Called when a block is broken to boost its XP using {@link #EXPERIENCE_MULTIPLIER}. */
   @SubscribeEvent
   static void blockDrops(BlockDropsEvent event) {
-    if (event.getBreaker() instanceof Player living) {
+    if (event.getDroppedExperience() > 0 && event.getBreaker() instanceof LivingEntity living) {
       event.setDroppedExperience((int) Math.round(event.getDroppedExperience() * living.getAttributeValue(EXPERIENCE_MULTIPLIER)));
     }
   }
@@ -93,7 +91,7 @@ public class MantleAttributes {
   @SubscribeEvent
   static void livingExperienceDrop(LivingExperienceDropEvent event) {
     Player player = event.getAttackingPlayer();
-    if (player != null) {
+    if (event.getDroppedExperience() > 0 && player != null) {
       event.setDroppedExperience((int) Math.round(event.getDroppedExperience() * player.getAttributeValue(EXPERIENCE_MULTIPLIER)));
     }
   }
@@ -102,7 +100,7 @@ public class MantleAttributes {
     double value = entity.getAttributeValue(attribute);
     int level = net.minecraft.util.Mth.floor(value);
     if (value > level && entity.getRandom().nextFloat() < value - level) ++level;
-    return net.minecraft.util.Mth.clamp(current + level, 0, 255);
+    return Math.clamp(current + level, 0, 255);
   }
 
   private static void entityEnchantment(net.neoforged.neoforge.event.enchanting.EnchantedEntityLootEvent event) {

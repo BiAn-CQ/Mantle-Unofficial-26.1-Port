@@ -1,11 +1,15 @@
 package slimeknights.mantle.command;
 
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import net.minecraft.server.permissions.PermissionProviderCheck;
+import net.minecraft.server.permissions.PermissionCheck;
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.permissions.Permission;
@@ -54,10 +58,10 @@ public class MantleCommand {
     TagSourceArgument.registerSuggestions();
 
     // register interesting sources
-    SourcesCommand.register("loot_tables", Registries.elementsDirPath(Registries.LOOT_TABLE), ".json", (context, builder)
-      -> SharedSuggestionProvider.suggestResource(context.getSource().getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE).listElementIds().map(ResourceKey::identifier), builder));
-    SourcesCommand.register("recipes", Registries.elementsDirPath(Registries.RECIPE), ".json", (context, builder)
-      -> SharedSuggestionProvider.suggestResource(context.getSource().getServer().getRecipeManager().getRecipes().stream().map(RecipeHolder::id).map(ResourceKey::identifier), builder));
+    SourcesCommand.register("loot_tables", Registries.elementsDirPath(Registries.LOOT_TABLE), ".json", (server, context, builder)
+      -> SuggestionContext.suggestResource(server.reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE).listElementIds().map(ResourceKey::identifier), builder));
+    SourcesCommand.register("recipes", Registries.elementsDirPath(Registries.RECIPE), ".json", (server, context, builder)
+      -> SuggestionContext.suggestResource(server.getRecipeManager().getRecipes().stream().map(RecipeHolder::id).map(ResourceKey::identifier), builder));
 
     // add command listener
     NeoForge.EVENT_BUS.addListener(MantleCommand::registerCommand);
@@ -86,7 +90,7 @@ public class MantleCommand {
     });
     register(builder, "dump_loot_modifiers", DumpLootModifiers::register);
     register(builder, "remove", b -> {
-      b = b.requires(sender -> MantleCommand.hasPermission(sender, MantleCommand.PERMISSION_GAME_COMMANDS));
+      b = b.requires(MantleCommand.permission(MantleCommand.PERMISSION_GAME_COMMANDS));
       register(b, "recipes", b2 -> RemoveRecipesCommand.register(b2, context));
       RemoveDataCommand.register(b);
     });
@@ -127,13 +131,29 @@ public class MantleCommand {
     return hasPermission(source.permissions(), level);
   }
 
+  public static PermissionProviderCheck<CommandSourceStack> permission(int level) {
+    return Commands.hasPermission(new PermissionCheck.Require(permissionFor(level)));
+  }
+
+  public static Command<CommandSourceStack> requiresDebugInfo(Command<CommandSourceStack> command) {
+    return context -> {
+      if (!requiresDebugInfoOrOp(context.getSource(), PERMISSION_GAME_COMMANDS)) {
+        throw new SimpleCommandExceptionType(net.minecraft.network.chat.Component.translatable("command.unknown.command")).create();
+      }
+      return command.run(context);
+    };
+  }
+
   private static boolean hasPermission(PermissionSet permissions, int level) {
-    Permission permission = switch (level) {
+    return permissions.hasPermission(permissionFor(level));
+  }
+
+  private static Permission permissionFor(int level) {
+    return switch (level) {
       case 1 -> Permissions.COMMANDS_MODERATOR;
       case 2 -> Permissions.COMMANDS_GAMEMASTER;
       case 3 -> Permissions.COMMANDS_ADMIN;
       default -> Permissions.COMMANDS_OWNER;
     };
-    return permissions.hasPermission(permission);
   }
 }

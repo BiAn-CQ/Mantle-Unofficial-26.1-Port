@@ -3,8 +3,11 @@ package slimeknights.mantle.inventory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -18,6 +21,8 @@ import slimeknights.mantle.client.SafeClientAccess;
 import slimeknights.mantle.util.BlockEntityHelper;
 
 import javax.annotation.Nullable;
+import java.util.OptionalInt;
+import java.util.function.Consumer;
 
 public class BaseContainerMenu<TILE extends BlockEntity> extends AbstractContainerMenu {
 
@@ -34,6 +39,22 @@ public class BaseContainerMenu<TILE extends BlockEntity> extends AbstractContain
     super(type, id);
     this.inv = inv;
     this.tile = tile;
+  }
+
+  /** Opens a menu with additional fields following the provider's own client data. */
+  public static OptionalInt open(ServerPlayer player, MenuProvider provider, Consumer<RegistryFriendlyByteBuf> extraData) {
+    return player.openMenu(new SimpleMenuProvider(provider::createMenu, provider.getDisplayName()) {
+      @Override
+      public boolean shouldTriggerClientSideContainerClosingOnOpen() {
+        return provider.shouldTriggerClientSideContainerClosingOnOpen();
+      }
+
+      @Override
+      public void writeClientSideData(ServerPlayer opener, AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+        provider.writeClientSideData(opener, menu, buffer);
+        extraData.accept(buffer);
+      }
+    });
   }
 
   @Nullable
@@ -142,13 +163,13 @@ public class BaseContainerMenu<TILE extends BlockEntity> extends AbstractContain
 
     for (int slotY = 0; slotY < 3; slotY++) {
       for (int slotX = 0; slotX < 9; slotX++) {
-        addSlot(new Slot(inv, slotX + slotY * 9 + 9, xOffset + slotX * 18, yOffset + slotY * 18));
+        addSlot(new Slot(inv, slotX + slotY * 9 + 9, xOffset + slotX * 18, yOffset + slotY * 18, Slot.Section.INVENTORY));
       }
     }
 
     yOffset += 58;
     for (int slotY = 0; slotY < 9; slotY++) {
-      addSlot(new Slot(inv, slotY, xOffset + slotY * 18, yOffset));
+      addSlot(new Slot(inv, slotY, xOffset + slotY * 18, yOffset, Slot.Section.HOTBAR));
     }
 
     this.playerInventoryStart = start;

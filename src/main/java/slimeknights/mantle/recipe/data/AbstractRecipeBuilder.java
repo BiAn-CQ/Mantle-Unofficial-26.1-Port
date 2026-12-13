@@ -4,8 +4,8 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementRequirements;
 import net.minecraft.advancements.AdvancementRewards;
-import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.criterion.RecipeUnlockedTrigger;
+import net.minecraft.advancements.triggers.Criterion;
+import net.minecraft.advancements.triggers.RecipeUnlockedTrigger;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -23,9 +23,6 @@ import javax.annotation.Nullable;
 public abstract class AbstractRecipeBuilder<T extends AbstractRecipeBuilder<T>> {
   @SuppressWarnings("unchecked")
   protected T self() { return (T)this; }
-
-  protected AdvancementHolder buildAdvancement(RecipeOutput output, Identifier id, String folder) { return buildAdvancement(id, folder); }
-  protected AdvancementHolder buildOptionalAdvancement(RecipeOutput output, Identifier id, String folder) { return buildOptionalAdvancement(id, folder); }
 
   protected final java.util.Map<String,Criterion<?>> criteria = new java.util.LinkedHashMap<>();
 
@@ -105,26 +102,26 @@ public abstract class AbstractRecipeBuilder<T extends AbstractRecipeBuilder<T>> 
   }
 
   @Nullable
-  protected AdvancementHolder buildOptionalAdvancement(ResourceKey<Recipe<?>> id, String folder) {
+  protected AdvancementHolder buildOptionalAdvancement(RecipeOutput output, ResourceKey<Recipe<?>> id, String folder) {
     if (collectCriteria().isEmpty()) {
       return null;
     }
-    return buildAdvancement(id, folder);
+    return buildAdvancement(output, id, folder);
   }
 
   @Nullable
-  protected AdvancementHolder buildOptionalAdvancement(Identifier id, String folder) {
-    return buildOptionalAdvancement(recipeKey(id), folder);
+  protected AdvancementHolder buildOptionalAdvancement(RecipeOutput output, Identifier id, String folder) {
+    return buildOptionalAdvancement(output, recipeKey(id), folder);
   }
 
   /**
-   * Builds and validates the advancement, intended to be called in {@link #save(Consumer, ResourceLocation)}
+   * Builds and validates the advancement, intended to be called in {@link #save(RecipeOutput, Identifier)}
    * @param id      Recipe ID
    * @param folder  Group folder for saving recipes. Vanilla typically uses item groups, but for mods might as well base on the recipe
    * @return Advancement ID
    */
-  @SuppressWarnings("removal") // Vanilla 26.1 RecipeProvider still uses the identifier parent overload.
-  protected AdvancementHolder buildAdvancement(ResourceKey<Recipe<?>> id, String folder) {
+  @SuppressWarnings("removal")
+  protected AdvancementHolder buildAdvancement(RecipeOutput output, ResourceKey<Recipe<?>> id, String folder) {
     if (collectCriteria().isEmpty()) {
       throw new IllegalStateException("No way of obtaining recipe " + id);
     }
@@ -138,12 +135,12 @@ public abstract class AbstractRecipeBuilder<T extends AbstractRecipeBuilder<T>> 
         .requirements(AdvancementRequirements.Strategy.OR)
     // we directly add the critera through the map as we want to replace it if already added instead of erroring
     // the rest of these setters all replace our previous recipe data
-        .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(id));
+        .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(output.lookup(Registries.RECIPE).getOrThrow(id)));
     return builder.build(advancementId);
   }
 
-  protected AdvancementHolder buildAdvancement(Identifier id, String folder) {
-    return buildAdvancement(recipeKey(id), folder);
+  protected AdvancementHolder buildAdvancement(RecipeOutput output, Identifier id, String folder) {
+    return buildAdvancement(output, recipeKey(id), folder);
   }
 
   protected <R extends Recipe<?>> void saveRecipe(RecipeOutput output, R recipe, @Nullable AdvancementHolder advancement, ResourceKey<Recipe<?>> id) {

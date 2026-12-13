@@ -1,7 +1,7 @@
 package slimeknights.mantle.block.entity;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -19,7 +19,7 @@ import javax.annotation.Nullable;
 public class MantleBlockEntity extends BlockEntity {
 
   /** Registry context used by legacy CompoundTag hooks while loading 26.1 value IO. */
-  protected HolderLookup.Provider registries = RegistryAccess.EMPTY;
+  protected HolderGetter.Provider registries = RegistryAccess.EMPTY;
 
   public MantleBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
     super(type, pos, state);
@@ -67,7 +67,7 @@ public class MantleBlockEntity extends BlockEntity {
   protected void saveSynced(CompoundTag nbt) {}
 
   @Override
-  public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+  public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
     CompoundTag nbt = new CompoundTag();
     saveSynced(nbt, registries);
     return nbt;
@@ -88,8 +88,8 @@ public class MantleBlockEntity extends BlockEntity {
   }
 
   /** Provider-aware compatibility hook for older Mantle/Tinkers block entities. */
-  protected void saveSynced(CompoundTag nbt, HolderLookup.Provider registries) {
-    HolderLookup.Provider previous = this.registries;
+  protected void saveSynced(CompoundTag nbt, HolderGetter.Provider registries) {
+    HolderGetter.Provider previous = this.registries;
     this.registries = registries;
     try {
       saveSynced(nbt);
@@ -99,7 +99,7 @@ public class MantleBlockEntity extends BlockEntity {
   }
 
   /** Current 26.1 hook retained for block entities that do not need registry context. */
-  protected HolderLookup.Provider registries() {
+  protected HolderGetter.Provider registries() {
     return level != null ? level.registryAccess() : registries;
   }
 

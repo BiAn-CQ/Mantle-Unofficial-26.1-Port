@@ -7,7 +7,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.ResourceKeyArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -44,27 +44,17 @@ public class RemoveDataCommand {
   public static void register(LiteralArgumentBuilder<CommandSourceStack> subCommand) {
     subCommand
       .then(Commands.literal("structure_set")
-        .then(Commands.argument("id", ResourceKeyArgument.key(Registries.STRUCTURE_SET))
+        .then(Commands.argument("id", IdentifierArgument.id())
           .executes(RemoveDataCommand::removeStructureSet)))
       .then(Commands.literal("biome_modifier")
-        .then(Commands.argument("id", ResourceKeyArgument.key(BIOME_MODIFIERS))
+        .then(Commands.argument("id", IdentifierArgument.id())
           .executes(RemoveDataCommand::removeBiomeModifier)));
-  }
-
-  /** Fetches a resource key for the given registry */
-  @SuppressWarnings({"CastCanBeRemovedNarrowingVariableType", "unchecked"})
-  private static <T> ResourceKey<T> getResourceKey(CommandContext<CommandSourceStack> context, String name, ResourceKey<Registry<T>> registry) throws CommandSyntaxException {
-    ResourceKey<?> key = context.getArgument(name, ResourceKey.class);
-    if (key.isFor(registry)) {
-      return (ResourceKey<T>) key;
-    }
-    throw INVALID_REGISTRY.create(key, registry.identifier());
   }
 
   /** Empties the given structure set */
   private static int removeStructureSet(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
     long startTime = System.nanoTime();
-    ResourceKey<StructureSet> id = getResourceKey(context, "id", Registries.STRUCTURE_SET);
+    ResourceKey<StructureSet> id = ResourceKey.create(Registries.STRUCTURE_SET, IdentifierArgument.getId(context, "id"));
 
     // start by fetching the existing structure set JSON
     Identifier setLocation = JsonHelper.wrap(id.identifier(), Registries.STRUCTURE_SET.identifier().getPath() + '/' , ".json");
@@ -88,7 +78,7 @@ public class RemoveDataCommand {
   /** Empties the given structure set */
   private static int removeBiomeModifier(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
     long startTime = System.nanoTime();
-    ResourceKey<BiomeModifier> id = getResourceKey(context, "id", BIOME_MODIFIERS);
+    ResourceKey<BiomeModifier> id = ResourceKey.create(BIOME_MODIFIERS, IdentifierArgument.getId(context, "id"));
 
     // start by fetching the existing structure set JSON
     Identifier modifierLocation = JsonHelper.wrap(id.identifier(), BIOME_MODIFIERS.identifier().getNamespace() + '/' + BIOME_MODIFIERS.identifier().getPath() + '/', ".json");

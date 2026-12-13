@@ -44,8 +44,8 @@ public abstract class InventoryBlock extends Block implements EntityBlock {
     if (!world.isClientSide()) {
       MenuProvider container = this.getMenuProvider(world.getBlockState(pos), world, pos);
       if (container != null && player instanceof ServerPlayer serverPlayer) {
-        serverPlayer.openMenu(container, pos);
-        if (player.containerMenu instanceof BaseContainerMenu<?> menu) {
+        boolean opened = BaseContainerMenu.open(serverPlayer, container, buffer -> buffer.writeBlockPos(pos)).isPresent();
+        if (opened && player.containerMenu instanceof BaseContainerMenu<?> menu) {
           menu.syncOnOpen(serverPlayer);
         }
       }

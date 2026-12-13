@@ -21,14 +21,12 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
-import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.crafting.RecipeAccess;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.FuelValues;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.chunk.ChunkSource;
@@ -65,7 +63,7 @@ public class TemplateLevel extends Level implements BlockAndTintGetter {
     super(
       new FakeLevelData(), Level.OVERWORLD, Objects.requireNonNull(Minecraft.getInstance().level).registryAccess(),
       Objects.requireNonNull(Minecraft.getInstance().level).registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(BuiltinDimensionTypes.OVERWORLD),
-      true, false, 0, 0
+      true, 0
     );
 
     this.chunkSource = new TemplateChunkSource(blocks, this, shouldShow);
@@ -86,7 +84,6 @@ public class TemplateLevel extends Level implements BlockAndTintGetter {
                       ParticleOptions smallParticles, ParticleOptions largeParticles,
                       WeightedList<ExplosionParticleInfo> blockParticles, Holder<SoundEvent> explosionSound) {}
 
-  @Override
   public String gatherChunkSourceStats() {
     return chunkSource.gatherStats();
   }
@@ -185,7 +182,7 @@ public class TemplateLevel extends Level implements BlockAndTintGetter {
 
   @Nonnull
   @Override
-  public Holder<Biome> getUncachedNoiseBiome(int x, int y, int z) {
+  public Holder<Biome> getUncachedBiome(int x, int y, int z) {
     return registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS);
   }
 
@@ -202,16 +199,6 @@ public class TemplateLevel extends Level implements BlockAndTintGetter {
   @Override
   public EnvironmentAttributeSystem environmentAttributes() {
     return Objects.requireNonNull(Minecraft.getInstance().level).environmentAttributes();
-  }
-
-  @Override
-  public PotionBrewing potionBrewing() {
-    return Objects.requireNonNull(Minecraft.getInstance().level).potionBrewing();
-  }
-
-  @Override
-  public FuelValues fuelValues() {
-    return Objects.requireNonNull(Minecraft.getInstance().level).fuelValues();
   }
 
   @Override

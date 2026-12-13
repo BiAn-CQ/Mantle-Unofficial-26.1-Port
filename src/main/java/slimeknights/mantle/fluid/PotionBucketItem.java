@@ -1,6 +1,7 @@
 package slimeknights.mantle.fluid;
 
-import net.minecraft.advancements.CriteriaTriggers;
+import net.neoforged.neoforge.fluids.FluidInstance;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,7 +20,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import slimeknights.mantle.fluid.FluidType;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
@@ -76,8 +77,8 @@ public class PotionBucketItem extends PotionItem {
     // bucket potions apply effects at 2.5x duration or instant strength
     if (!level.isClientSide()) {
       for (MobEffectInstance effect : PotionFluidType.getPotionContents(stack).getAllEffects()) {
-        if (effect.getEffect().value().isInstantenous()) {
-          effect.getEffect().value().applyInstantenousEffect((ServerLevel) level, player, player, living, effect.getAmplifier(), 2.5D);
+        if (effect.getEffect().value().isInstantaneous()) {
+          effect.getEffect().value().applyInstantaneousEffect((ServerLevel) level, player, player, living, effect.getAmplifier(), 2.5D);
         } else {
           MobEffectInstance newEffect = new MobEffectInstance(effect.getEffect(), effect.getDuration() * 5 / 2, effect.getAmplifier(), effect.isAmbient(), effect.isVisible(), effect.showIcon());
           living.addEffect(newEffect);
@@ -111,7 +112,7 @@ public class PotionBucketItem extends PotionItem {
 
   public ResourceHandler<FluidResource> getFluidHandler(ItemAccess access) {
     ItemResource filled = access.getResource();
-    FluidStack fluid = new FluidStack(getFluid(), FluidType.BUCKET_VOLUME);
+    FluidStack fluid = new FluidStack(getFluid(), FluidInstance.BUCKET_VOLUME);
     if (!filled.isComponentsPatchEmpty()) {
       fluid.applyComponents(filled.getComponentsPatch());
     }

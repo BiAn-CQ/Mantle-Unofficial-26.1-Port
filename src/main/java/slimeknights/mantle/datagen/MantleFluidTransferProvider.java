@@ -47,7 +47,7 @@ public class MantleFluidTransferProvider extends AbstractFluidContainerTransferP
 
   @Override
   protected void addTransfers() {
-    addTransfer("wet_sponge", new FillFluidContainerTransfer(Ingredient.of(Items.SPONGE), ItemOutput.fromItem(Items.WET_SPONGE), FluidIngredient.of(net.neoforged.neoforge.common.Tags.Fluids.WATER, net.neoforged.neoforge.fluids.FluidType.BUCKET_VOLUME)));
+    addTransfer("wet_sponge", new FillFluidContainerTransfer(Ingredient.of(Items.SPONGE), ItemOutput.fromItem(Items.WET_SPONGE), FluidIngredient.of(net.neoforged.neoforge.common.Tags.Fluids.WATER, net.neoforged.neoforge.fluids.FluidInstance.BUCKET_VOLUME)));
 
     // potions
     addPotion("potion/",           Items.POTION,  null);

@@ -1,13 +1,13 @@
 package slimeknights.mantle.fluid.texture;
 
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.minecraft.world.level.material.Fluid;
 
 /** Client logic for {@link slimeknights.mantle.fluid.InvertedFluidType} */
 public class ClientInvertedFluidType extends ClientTextureFluidType {
   private Identifier lastFlowing;
   private Identifier invertedFlowing;
-  public ClientInvertedFluidType(FluidType type) {
+  public ClientInvertedFluidType(Fluid type) {
     super(type);
   }
 

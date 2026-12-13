@@ -1,9 +1,9 @@
 package slimeknights.mantle.client.screen.book.element;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix3x2fStack;
@@ -77,8 +77,8 @@ public class ImageElement extends SizedBookElement {
     float g = ((this.colorMultiplier >> 8) & 0xff) / 255.F;
     float b = (this.colorMultiplier & 0xff) / 255.F;
     if (this.image.item == null) {
-      Identifier texture = requireNonNullElse(this.image.location, TextureManager.INTENTIONAL_MISSING_TEXTURE);
-      graphics.blit(RenderPipelines.GUI_TEXTURED, texture, this.x, this.y, this.image.u, this.image.v, this.width, this.height, this.image.uw, this.image.vh, this.image.texWidth, this.image.texHeight, ARGB.opaque(this.colorMultiplier));
+      Identifier texture = requireNonNullElse(this.image.location, MissingTextureAtlasSprite.getLocation());
+      graphics.blit(GuiPipeline.TEXTURED, texture, this.x, this.y, this.image.u, this.image.v, this.width, this.height, this.image.uw, this.image.vh, this.image.texWidth, this.image.texHeight, ARGB.opaque(this.colorMultiplier));
     }
     else {
       Matrix3x2fStack matrices = graphics.pose();

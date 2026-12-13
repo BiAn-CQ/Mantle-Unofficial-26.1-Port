@@ -230,7 +230,7 @@ public final class NativeConnectedBlockStateModel {
       }
       ExtraFaceData elementFaceData = colorData.applyTo(element.faceData());
       return new CuboidModelElement(
-          element.from(), element.to(), faces, element.rotation(), element.shade(), element.lightEmission(), elementFaceData
+          element.from(), element.to(), faces, element.rotation(), element.shadeDirectionOverride(), element.lightEmission(), elementFaceData
       );
     }).toList();
   }

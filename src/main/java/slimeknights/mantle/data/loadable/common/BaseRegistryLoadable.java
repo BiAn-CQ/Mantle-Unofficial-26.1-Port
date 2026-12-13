@@ -1,5 +1,6 @@
 package slimeknights.mantle.data.loadable.common;
 
+import net.minecraft.core.HolderGetter;
 import com.google.gson.JsonSyntaxException;
 import io.netty.handler.codec.DecoderException;
 import io.netty.handler.codec.EncoderException;
@@ -8,7 +9,6 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.Holder;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import slimeknights.mantle.data.loadable.field.ContextKey;
 import slimeknights.mantle.data.loadable.primitive.IdentifierLoadable;
@@ -50,12 +50,12 @@ public interface BaseRegistryLoadable<T> extends IdentifierLoadable<T> {
   @Override
   default T fromKey(Identifier name, String key, TypedMap context) {
     ResourceKey<? extends Registry<T>> registryKey = (ResourceKey<? extends Registry<T>>) (ResourceKey<?>) ResourceKey.createRegistryKey(registryId());
-    RegistryOps.RegistryInfoLookup registryLookup = context.get(ContextKey.REGISTRY_LOOKUP);
+    HolderGetter.Provider registryLookup = context.get(ContextKey.REGISTRY_LOOKUP);
     if (registryLookup != null) {
-      RegistryOps.RegistryInfo<T> info = registryLookup.lookup(registryKey).orElse(null);
-      if (info != null) {
+      HolderGetter<T> lookup = registryLookup.lookup(registryKey).orElse(null);
+      if (lookup != null) {
         ResourceKey<T> elementKey = ResourceKey.create(registryKey, name);
-        T value = info.getter().get(elementKey).map(Holder::value).orElse(null);
+        T value = lookup.get(elementKey).map(Holder::value).orElse(null);
         if (value != null) {
           return value;
         }

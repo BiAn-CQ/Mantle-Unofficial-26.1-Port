@@ -5,7 +5,6 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForgeMod;
-import net.neoforged.neoforge.fluids.FluidType;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,7 +28,6 @@ class TextureFluidTypeTest {
     when(entity.getAttributeValue(NeoForgeMod.SWIM_SPEED)).thenReturn(1.0);
     when(entity.getFluidFallingAdjustedMovement(gravity, true, slowedMovement)).thenReturn(adjustedMovement);
 
-    assertThat(type.getIsWaterLike()).isFalse();
     assertThat(type.move(entity, input, gravity)).isTrue();
     verify(entity).moveRelative(0.02F, input);
     verify(entity).move(MoverType.SELF, initialMovement);

@@ -1,13 +1,19 @@
 package slimeknights.mantle.recipe.data.mock;
 
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.crafting.Recipe;
+import slimeknights.mantle.util.RegistryHelper;
 import com.google.gson.JsonObject;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.Advancement.Builder;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementRequirements;
 import net.minecraft.advancements.AdvancementRewards;
-import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.criterion.RecipeUnlockedTrigger;
+import net.minecraft.advancements.triggers.Criterion;
+import net.minecraft.advancements.triggers.RecipeUnlockedTrigger;
 import net.minecraft.data.recipes.RecipeBuilder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
@@ -34,6 +40,11 @@ public interface MockRecipeConsumer extends Consumer<MockRecipe> {
     }
   }
 
+  /** Registries available to this datagen consumer. */
+  default HolderLookup.Provider registries() {
+    return RegistryHelper.BUILTIN_REGISTRY_ACCESS;
+  }
+
   /** Adds the given advancement to the consumer */
   void advancement(AdvancementHolder advancement, ICondition... conditions);
 
@@ -44,9 +55,11 @@ public interface MockRecipeConsumer extends Consumer<MockRecipe> {
    */
   @SuppressWarnings("removal")
   default void advancement(Identifier id, String folder, Map<String, Criterion<?>> criteria, ICondition... conditions) {
+    ResourceKey<Recipe<?>> recipeKey = ResourceKey.create(Registries.RECIPE, id);
+    var recipe = Holder.Reference.createStandAlone(registries().lookupOrThrow(Registries.RECIPE), recipeKey);
     Advancement.Builder builder = Builder.recipeAdvancement().parent(RecipeBuilder.ROOT_RECIPE_ADVANCEMENT)
-      .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id)))
-      .rewards(AdvancementRewards.Builder.recipe(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id)))
+      .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(recipe))
+      .rewards(AdvancementRewards.Builder.recipe(recipeKey))
       .requirements(AdvancementRequirements.Strategy.OR);
     criteria.forEach(builder::addCriterion);
     advancement(builder.build(id.withPrefix("recipes/" + folder + '/')), conditions);
@@ -83,6 +96,11 @@ public interface MockRecipeConsumer extends Consumer<MockRecipe> {
    */
   @Internal
   record Conditional(MockRecipeConsumer inner, ICondition... conditions) implements MockRecipeConsumer {
+    @Override
+    public HolderLookup.Provider registries() {
+      return inner.registries();
+    }
+
     @Override
     public void accept(MockRecipe recipe) {
       inner.accept(recipe, conditions);

@@ -1,10 +1,9 @@
 package slimeknights.mantle.client.render;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.joml.Matrix3x2fc;
 import org.joml.Matrix3x2f;
@@ -43,8 +42,8 @@ public class BlockStructureGuiRenderState implements GuiElementRenderState {
   }
 
   @Override
-  public RenderPipeline pipeline() {
-    return RenderPipelines.GUI_TEXTURED;
+  public GuiPipeline pipeline() {
+    return GuiPipeline.TEXTURED;
   }
 
   @Override

@@ -1,5 +1,6 @@
 package slimeknights.mantle.recipe.helper;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;

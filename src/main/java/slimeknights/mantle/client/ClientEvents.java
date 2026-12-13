@@ -1,13 +1,13 @@
 package slimeknights.mantle.client;
 
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.blockentity.HangingSignRenderer;
 import net.minecraft.client.renderer.blockentity.StandingSignRenderer;
 import net.minecraft.core.BlockPos;
@@ -24,19 +24,19 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
-import net.neoforged.neoforge.client.event.RegisterBlockStateModels;
-import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import net.neoforged.neoforge.registries.RegisterEvent;
+import net.neoforged.neoforge.client.registries.NeoForgeClientRegistries;
+import net.minecraft.client.core.registries.ClientRegistries;
+import slimeknights.mantle.fluid.FluidType;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -68,7 +68,6 @@ import slimeknights.mantle.fluid.TextureFluidType;
 import slimeknights.mantle.fluid.InvertedFluidType;
 import slimeknights.mantle.fluid.tooltip.FluidTooltipHandler;
 import slimeknights.mantle.registration.MantleRegistrations;
-import slimeknights.mantle.registration.RegistrationHelper;
 import slimeknights.mantle.util.OffhandCooldownTracker;
 import slimeknights.mantle.util.RegistryHelper;
 
@@ -102,32 +101,32 @@ public class ClientEvents {
 
   @SuppressWarnings("ConstantConditions")
   @SubscribeEvent
-  static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+  static void registerEntityRenderers(RegisterEvent event) {
     if (MantleRegistrations.SIGN != null) {
-      event.registerBlockEntityRenderer(MantleRegistrations.SIGN, StandingSignRenderer::new);
+      event.register(ClientRegistries.BLOCK_ENTITY_RENDERER, BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(MantleRegistrations.SIGN), () -> (BlockEntityRendererProvider<net.minecraft.world.level.block.entity.SignBlockEntity,net.minecraft.client.renderer.blockentity.state.StandingSignRenderState>) StandingSignRenderer::new);
     }
     if (MantleRegistrations.HANGING_SIGN != null) {
-      event.registerBlockEntityRenderer(MantleRegistrations.HANGING_SIGN, HangingSignRenderer::new);
+      event.register(ClientRegistries.BLOCK_ENTITY_RENDERER, BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(MantleRegistrations.HANGING_SIGN), () -> (BlockEntityRendererProvider<net.minecraft.world.level.block.entity.SignBlockEntity,net.minecraft.client.renderer.blockentity.state.HangingSignRenderState>) HangingSignRenderer::new);
     }
   }
 
   /** Registers native 26.1 item-model replacements for Mantle's dynamic layers. */
   @SubscribeEvent
-  static void registerItemModels(RegisterItemModelsEvent event) {
-    event.register(slimeknights.mantle.client.model.ItemKeyModel.ID, slimeknights.mantle.client.model.ItemKeyModel.Unbaked.MAP_CODEC);
-    event.register(slimeknights.mantle.client.model.FluidContainerModel.ID, slimeknights.mantle.client.model.FluidContainerModel.Unbaked.MAP_CODEC);
-    event.register(Mantle.getResource("item_layer"), NativeMantleItemModel.ItemLayerUnbaked.MAP_CODEC);
-    event.register(Mantle.getResource("custom_data_key"), NativeMantleItemModel.CustomDataKeyUnbaked.MAP_CODEC);
+  static void registerItemModels(RegisterEvent event) {
+    event.register(ClientRegistries.ITEM_MODEL_TYPE, slimeknights.mantle.client.model.ItemKeyModel.ID, () -> slimeknights.mantle.client.model.ItemKeyModel.Unbaked.MAP_CODEC);
+    event.register(ClientRegistries.ITEM_MODEL_TYPE, slimeknights.mantle.client.model.FluidContainerModel.ID, () -> slimeknights.mantle.client.model.FluidContainerModel.Unbaked.MAP_CODEC);
+    event.register(ClientRegistries.ITEM_MODEL_TYPE, Mantle.getResource("item_layer"), () -> NativeMantleItemModel.ItemLayerUnbaked.MAP_CODEC);
+    event.register(ClientRegistries.ITEM_MODEL_TYPE, Mantle.getResource("custom_data_key"), () -> NativeMantleItemModel.CustomDataKeyUnbaked.MAP_CODEC);
   }
 
   /** Registers Mantle's native connected-texture blockstate model. */
   @SubscribeEvent
-  static void registerBlockStateModels(RegisterBlockStateModels event) {
-    event.registerModel(Mantle.getResource("connected"), NativeConnectedBlockStateModel.Unbaked.MAP_CODEC);
-    event.registerModel(Mantle.getResource("retextured"), NativeRetexturedBlockStateModel.Unbaked.MAP_CODEC);
-    event.registerModel(Mantle.getResource("colored_block"), NativeColoredBlockStateModel.Unbaked.MAP_CODEC);
-    event.registerModel(slimeknights.mantle.client.model.FallbackModelLoader.ID, slimeknights.mantle.client.model.FallbackModelLoader.Unbaked.MAP_CODEC);
-    event.registerModel(Mantle.getResource("composite"), NativeCompositeBlockStateModel.Unbaked.MAP_CODEC);
+  static void registerBlockStateModels(RegisterEvent event) {
+    event.register(NeoForgeClientRegistries.Keys.BLOCK_STATE_MODEL_TYPE, Mantle.getResource("connected"), () -> NativeConnectedBlockStateModel.Unbaked.MAP_CODEC);
+    event.register(NeoForgeClientRegistries.Keys.BLOCK_STATE_MODEL_TYPE, Mantle.getResource("retextured"), () -> NativeRetexturedBlockStateModel.Unbaked.MAP_CODEC);
+    event.register(NeoForgeClientRegistries.Keys.BLOCK_STATE_MODEL_TYPE, Mantle.getResource("colored_block"), () -> NativeColoredBlockStateModel.Unbaked.MAP_CODEC);
+    event.register(NeoForgeClientRegistries.Keys.BLOCK_STATE_MODEL_TYPE, slimeknights.mantle.client.model.FallbackModelLoader.ID, () -> slimeknights.mantle.client.model.FallbackModelLoader.Unbaked.MAP_CODEC);
+    event.register(NeoForgeClientRegistries.Keys.BLOCK_STATE_MODEL_TYPE, Mantle.getResource("composite"), () -> NativeCompositeBlockStateModel.Unbaked.MAP_CODEC);
   }
 
   @SuppressWarnings("removal")
@@ -152,28 +151,30 @@ public class ClientEvents {
 
   @SubscribeEvent
   static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-    NeoForgeRegistries.FLUID_TYPES.stream().forEach(type -> {
-      if (type instanceof slimeknights.mantle.fluid.PotionFluidType) {
-        event.registerFluidType(new slimeknights.mantle.fluid.texture.ClientPotionFluidType(type), type);
-      } else if (type instanceof InvertedFluidType) {
-        event.registerFluidType(new ClientInvertedFluidType(type), type);
-      } else if (type instanceof TextureFluidType) {
-        event.registerFluidType(new ClientTextureFluidType(type), type);
+    for (var fluid : BuiltInRegistries.FLUID) {
+      if (!(fluid instanceof FluidType.Provider provider)) {
+        continue;
       }
-    });
+      FluidType type = provider.getMantleFluidType();
+      if (type instanceof slimeknights.mantle.fluid.PotionFluidType) {
+        event.registerFluid(new slimeknights.mantle.fluid.texture.ClientPotionFluidType(fluid), fluid);
+      } else if (type instanceof InvertedFluidType) {
+        event.registerFluid(new ClientInvertedFluidType(fluid), fluid);
+      } else if (type instanceof TextureFluidType) {
+        event.registerFluid(new ClientTextureFluidType(fluid), fluid);
+      }
+    }
   }
 
   @SubscribeEvent
   static void clientSetup(FMLClientSetupEvent event) {
-    event.enqueueWork(() -> RegistrationHelper.forEachWoodType(Sheets::addWoodType));
-
     BookLoader.registerBook(Mantle.getResource("test"), new FileRepository(Mantle.getResource("books/test")));
     MantleClientCommand.init();
     if (slimeknights.mantle.fluid.MantleFluids.potion.isBound()) {
-      FluidTextureManager.registerTintSource(slimeknights.mantle.fluid.MantleFluids.potion.getType(), slimeknights.mantle.fluid.texture.ClientPotionFluidType.TINT);
+      FluidTextureManager.registerTintSource(slimeknights.mantle.fluid.MantleFluids.potion.get(), slimeknights.mantle.fluid.texture.ClientPotionFluidType.TINT);
     }
     if (slimeknights.mantle.fluid.MantleFluids.honey.isBound()) {
-      FluidTextureManager.registerTranslucent(slimeknights.mantle.fluid.MantleFluids.honey.getType());
+      FluidTextureManager.registerTranslucent(slimeknights.mantle.fluid.MantleFluids.honey.get());
     }
   }
 
@@ -190,7 +191,7 @@ public class ClientEvents {
     Minecraft minecraft = Minecraft.getInstance();
     Options settings = minecraft.options;
     AttackIndicatorStatus indicator = settings.attackIndicator().get();
-    if (settings.hideGui || minecraft.player == null || minecraft.gameMode == null || minecraft.gameMode.getPlayerMode() == GameType.SPECTATOR || indicator == AttackIndicatorStatus.OFF) {
+    if (minecraft.gui.hud.isHidden() || minecraft.player == null || minecraft.gameMode == null || minecraft.gameMode.getPlayerMode() == GameType.SPECTATOR || indicator == AttackIndicatorStatus.OFF) {
       return;
     }
 
@@ -215,14 +216,14 @@ public class ClientEvents {
     switch (indicator) {
       case CROSSHAIR:
         if (!isHotbar && minecraft.options.getCameraType().isFirstPerson()) {
-          if (!minecraft.getDebugOverlay().showDebugScreen() || settings.hideGui || minecraft.player.isReducedDebugInfo() || settings.reducedDebugInfo().get()) {
+          if (!minecraft.getDebugOverlay().showDebugScreen() || minecraft.player.isReducedDebugInfo() || settings.reducedDebugInfo().get()) {
             int scaledHeight = graphics.guiHeight();
             // integer division makes this a pain to line up, there might be a simplier version of this formula but I cannot think of one
             int y = (scaledHeight / 2) - 14 + (2 * (scaledHeight % 2));
             int x = graphics.guiWidth() / 2 - 8;
             int width = (int)(cooldown * 17.0F);
-            graphics.blitSprite(RenderPipelines.CROSSHAIR, CROSSHAIR_ATTACK_BACKGROUND, x, y, 16, 4);
-            graphics.blitSprite(RenderPipelines.CROSSHAIR, CROSSHAIR_ATTACK_PROGRESS, 16, 4, 0, 0, x, y, width, 4);
+            graphics.blitSprite(GuiPipeline.CROSSHAIR, CROSSHAIR_ATTACK_BACKGROUND, x, y, 16, 4);
+            graphics.blitSprite(GuiPipeline.CROSSHAIR, CROSSHAIR_ATTACK_PROGRESS, 16, 4, 0, 0, x, y, width, 4);
           }
         }
         break;
@@ -239,8 +240,8 @@ public class ClientEvents {
           }
 //          RenderSystem.setShaderTexture(0, GuiComponent.GUI_ICONS_LOCATION);
           int l1 = (int)(cooldown * 19.0F);
-          graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_ATTACK_BACKGROUND, x, y, 18, 18);
-          graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_ATTACK_PROGRESS, 18, 18, 0, 18 - l1, x, y + 18 - l1, 18, l1);
+          graphics.blitSprite(GuiPipeline.TEXTURED, HOTBAR_ATTACK_BACKGROUND, x, y, 18, 18);
+          graphics.blitSprite(GuiPipeline.TEXTURED, HOTBAR_ATTACK_PROGRESS, 18, 18, 0, 18 - l1, x, y + 18 - l1, 18, l1);
         }
         break;
     }
@@ -255,7 +256,8 @@ public class ClientEvents {
     }
     // must not be in a screen, though chat is fine
     Minecraft minecraft = Minecraft.getInstance();
-    if (minecraft.options.hideGui || minecraft.screen != null && minecraft.screen.getClass() != ChatScreen.class) {
+    var screen = minecraft.gui.screen();
+    if (minecraft.gui.hud.isHidden() || screen != null && screen.getClass() != ChatScreen.class) {
       return;
     }
     // must have a hit result

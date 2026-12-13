@@ -1,5 +1,6 @@
 package slimeknights.mantle.data.loadable.common;
 
+import net.minecraft.core.HolderGetter;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
 import com.mojang.serialization.DynamicOps;
@@ -72,9 +73,9 @@ public enum IngredientLoadable implements Loadable<Ingredient> {
   @Override
   public Ingredient convert(JsonElement element, String key, TypedMap context) {
     RegistryAccess registryAccess = context.get(ContextKey.REGISTRY_ACCESS);
-    RegistryOps.RegistryInfoLookup registryLookup = context.get(ContextKey.REGISTRY_LOOKUP);
+    HolderGetter.Provider registryLookup = context.get(ContextKey.REGISTRY_LOOKUP);
     if (registryLookup == null && registryAccess == null && ACTIVE_OPS.get() instanceof RegistryOps<?> activeOps) {
-      registryLookup = activeOps.lookupProvider;
+      registryLookup = activeOps.getterProvider;
     }
     DynamicOps<JsonElement> ops = registryLookup != null ? RegistryOps.create(JsonOps.INSTANCE, registryLookup)
       : RegistryOps.create(JsonOps.INSTANCE, registryAccess == null ? BUILTIN_REGISTRY_ACCESS : registryAccess);

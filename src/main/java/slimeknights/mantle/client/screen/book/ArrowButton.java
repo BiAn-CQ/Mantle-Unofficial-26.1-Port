@@ -1,8 +1,8 @@
 package slimeknights.mantle.client.screen.book;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -52,7 +52,7 @@ public class ArrowButton extends Button {
 
     int color = this.isHovered ? this.hoverColor : this.color;
 
-    graphics.blit(RenderPipelines.GUI_TEXTURED, texture, this.getX(), this.getY(), this.arrowType.x, this.arrowType.y, this.width, this.height, 512, 512, ARGB.opaque(color));
+    graphics.blit(GuiPipeline.TEXTURED, texture, this.getX(), this.getY(), this.arrowType.x, this.arrowType.y, this.width, this.height, 512, 512, ARGB.opaque(color));
 //    this.renderBg(graphics, mouseX, mouseY, partialTicks);
   }
 
@@ -63,7 +63,7 @@ public class ArrowButton extends Button {
   }
 
   @Override
-  protected void extractContents(GuiGraphicsExtractor graphics, int pMouseX, int pMouseY, float pPartialTick) {
+  protected void extractContents(GuiGraphicsExtractor graphics) {
     renderButton(graphics, bookData);
   }
 

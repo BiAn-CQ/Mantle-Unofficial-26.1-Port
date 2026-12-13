@@ -1,5 +1,6 @@
 package slimeknights.mantle.data.loadable.field;
 
+import net.minecraft.core.HolderGetter;
 import com.google.gson.JsonElement;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
@@ -32,7 +33,7 @@ public class ContextKey<T> implements Key<T> {
   /** Registry access used by codecs whose JSON form contains registry tags. */
   public static final ContextKey<RegistryAccess> REGISTRY_ACCESS = new ContextKey<>("registry access");
   /** Registry lookup carried by RegistryOps during codec-backed data reloads. */
-  public static final ContextKey<RegistryOps.RegistryInfoLookup> REGISTRY_LOOKUP = new ContextKey<>("registry lookup");
+  public static final ContextKey<HolderGetter.Provider> REGISTRY_LOOKUP = new ContextKey<>("registry lookup");
 
   /** Name of the field, used primarily for debug */
   private final String name;
@@ -46,16 +47,16 @@ public class ContextKey<T> implements Key<T> {
   }
 
   /** Creates context for data generation or a world registry lookup. */
-  public static TypedMapBuilder lookupContext(@Nullable HolderLookup.Provider lookup) {
+  public static TypedMapBuilder lookupContext(@Nullable HolderGetter.Provider lookup) {
     return TypedMapBuilder.builder().put(REGISTRY_LOOKUP,
-      (lookup == null ? RegistryAccess.EMPTY : lookup).createSerializationContext(JsonOps.INSTANCE).lookupProvider);
+      lookup == null ? RegistryAccess.EMPTY : lookup);
   }
 
   /** Preserves the registry and condition information carried by a native codec. */
   public static <O> TypedMapBuilder opsContext(DynamicOps<O> ops) {
     TypedMapBuilder builder = TypedMapBuilder.builder();
     if (ops instanceof RegistryOps<?> registryOps) {
-      builder.put(REGISTRY_LOOKUP, registryOps.lookupProvider);
+      builder.put(REGISTRY_LOOKUP, registryOps.getterProvider);
     }
     if (ops instanceof ConditionalOps<?>) {
       ConditionalOps.retrieveContext().codec().parse(ops, ops.emptyMap()).result()
@@ -78,11 +79,11 @@ public class ContextKey<T> implements Key<T> {
 
   /** Applies explicit context without replacing the caller's native operations when absent. */
   public static <O> DynamicOps<O> withRegistryContext(DynamicOps<O> ops, TypedMap context) {
-    RegistryOps.RegistryInfoLookup lookup = context.get(REGISTRY_LOOKUP);
+    HolderGetter.Provider lookup = context.get(REGISTRY_LOOKUP);
     if (lookup == null) {
       RegistryAccess access = context.get(REGISTRY_ACCESS);
       if (access != null) {
-        lookup = new RegistryOps.HolderLookupAdapter(access);
+        lookup = access;
       }
     }
     RegistryOps<O> registryOps = lookup != null ? RegistryOps.create(ops, lookup)

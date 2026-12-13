@@ -18,7 +18,7 @@ public record StreamableCodec<B extends FriendlyByteBuf,T>(Streamable<T> streama
   private TypedMap context(B buffer) {
     TypedMapBuilder builder = TypedMapBuilder.builder().putAll(context.get());
     if (buffer instanceof RegistryFriendlyByteBuf registryBuffer) {
-      builder.putAll(ContextKey.lookupContext(registryBuffer.registryAccess()).build());
+      builder.putAll(ContextKey.lookupContext(registryBuffer.registries()).build());
     }
     return builder.build();
   }

@@ -1,8 +1,8 @@
 package slimeknights.mantle.command.client;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
@@ -26,27 +26,27 @@ public class BookCommand {
    * @param subCommand  Command builder
    */
   public static void register(LiteralArgumentBuilder<CommandSourceStack> subCommand) {
-    subCommand.requires(source -> MantleCommand.hasPermission(source, MantleCommand.PERMISSION_GAME_COMMANDS))
+    subCommand.requires(MantleCommand.permission(MantleCommand.PERMISSION_GAME_COMMANDS))
       .then(Commands.literal("open")
         .then(Commands.argument("id", IdentifierArgument.id()).suggests(MantleClientCommand.REGISTERED_BOOKS)
           .executes(BookCommand::openBook)))
       .then(Commands.literal("export_images")
-        .then(Commands.argument("domain", StringArgumentType.word()).suggests(MantleClientCommand.REGISTERED_BOOK_DOMAINS)
-          .then(Commands.argument("scale", IntegerArgumentType.integer(1, 16))
-            .executes(context -> exportDomain(context, IntegerArgumentType.getInteger(context, "scale"), false, "")))
+        .then(Commands.argument("domain", StringArgument.word()).suggests(MantleClientCommand.REGISTERED_BOOK_DOMAINS)
+          .then(Commands.argument("scale", IntegerArgument.integer(1, 16))
+            .executes(context -> exportDomain(context, IntegerArgument.getInteger(context, "scale"), false, "")))
           .executes(context -> exportDomain(context, 2, false, "")))
         .then(Commands.argument("id", IdentifierArgument.id()).suggests(MantleClientCommand.REGISTERED_BOOKS)
-          .then(Commands.argument("scale", IntegerArgumentType.integer(1, 16))
-            .executes(context -> exportBook(context, IntegerArgumentType.getInteger(context, "scale"), false, "")))
+          .then(Commands.argument("scale", IntegerArgument.integer(1, 16))
+            .executes(context -> exportBook(context, IntegerArgument.getInteger(context, "scale"), false, "")))
           .executes(context -> exportBook(context, 2, false, ""))))
       .then(Commands.literal("export_html")
-        .then(Commands.argument("domain", StringArgumentType.word()).suggests(MantleClientCommand.REGISTERED_BOOK_DOMAINS)
-          .then(Commands.argument("version", StringArgumentType.word())
-            .executes(context -> exportDomain(context, 2, true, StringArgumentType.getString(context, "version"))))
+        .then(Commands.argument("domain", StringArgument.word()).suggests(MantleClientCommand.REGISTERED_BOOK_DOMAINS)
+          .then(Commands.argument("version", StringArgument.word())
+            .executes(context -> exportDomain(context, 2, true, StringArgument.getString(context, "version"))))
           .executes(context -> exportDomain(context, 2, true, "")))
         .then(Commands.argument("id", IdentifierArgument.id()).suggests(MantleClientCommand.REGISTERED_BOOKS)
-          .then(Commands.argument("book_key", StringArgumentType.word())
-            .executes(context -> exportBook(context, 2, true, StringArgumentType.getString(context, "book_key"))))
+          .then(Commands.argument("book_key", StringArgument.word())
+            .executes(context -> exportBook(context, 2, true, StringArgument.getString(context, "book_key"))))
           .executes(context -> exportBook(context, 2, true, ""))));
   }
 
@@ -56,7 +56,7 @@ public class BookCommand {
   }
 
   private static int exportDomain(CommandContext<CommandSourceStack> context, int scale, boolean html, String key) {
-    String domain = StringArgumentType.getString(context, "domain");
+    String domain = StringArgument.getString(context, "domain");
     List<Identifier> books = BookLoader.getAllBooks().stream().filter(book -> domain.equals(book.getNamespace())).toList();
     return export(context, domain, books, scale, html, key, true);
   }

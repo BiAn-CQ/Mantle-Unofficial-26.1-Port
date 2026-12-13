@@ -1,7 +1,6 @@
 package slimeknights.mantle;
 
 import net.minecraft.util.Util;
-import net.minecraft.commands.synchronization.ArgumentTypeInfos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -109,15 +108,15 @@ public class Mantle {
 
   /* Proxies for sides, used for graphics processing */
   public Mantle(IEventBus bus, ModContainer modContainer) {
-    modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, Config.COMMON_SPEC);
+    modContainer.registerConfig(Type.LOCAL, Config.COMMON_SPEC, "mantle-common.toml");
     modContainer.registerConfig(Type.CLIENT, Config.CLIENT_SPEC);
-    modContainer.registerConfig(Type.SERVER, Config.SERVER_SPEC);
+    modContainer.registerConfig(Type.SYNCED, Config.SERVER_SPEC, "mantle-server.toml");
 
     FluidContainerTransferManager.INSTANCE.init();
     MantleTags.init();
     bus.addListener(net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent.class, event -> {
-      event.modify(net.minecraft.world.level.block.entity.BlockEntityType.SIGN, RegistrationHelper.buildSignBlocks());
-      event.modify(net.minecraft.world.level.block.entity.BlockEntityType.HANGING_SIGN, RegistrationHelper.buildHangingSignBlocks());
+      event.modify(net.minecraft.world.level.block.entity.BlockEntityTypes.SIGN, RegistrationHelper.buildSignBlocks());
+      event.modify(net.minecraft.world.level.block.entity.BlockEntityTypes.HANGING_SIGN, RegistrationHelper.buildHangingSignBlocks());
     });
     MantleNetwork.registerPackets();
 
@@ -271,10 +270,7 @@ public class Mantle {
       }
     }
     else if (key == Registries.COMMAND_ARGUMENT_TYPE) {
-      event.register(Registries.COMMAND_ARGUMENT_TYPE, getResource("resource_or_tag_key"), () -> {
-        ResourceOrTagKeyArgument.Info<?> info = new ResourceOrTagKeyArgument.Info<>();
-        return ArgumentTypeInfos.registerByClass(RegistrationHelper.genericArgumentType(ResourceOrTagKeyArgument.class), info);
-      });
+      event.register(Registries.COMMAND_ARGUMENT_TYPE, getResource("resource_or_tag_key"), () -> ResourceOrTagKeyArgument.TYPE);
     }
     else {
       MantleLoot.registerGlobalLootModifiers(event);
@@ -284,7 +280,7 @@ public class Mantle {
   private void gatherServerData(final GatherDataEvent.Server event) {
     DataGenerator generator = event.getGenerator();
     PackOutput packOutput = generator.getPackOutput();
-    CompletableFuture<HolderLookup.Provider> lookupProvider = event.getLookupProvider();
+    CompletableFuture<HolderLookup.Provider> lookupProvider = event.getWorldLookupProvider();
     event.addProvider(new MantleBlockTagProvider(packOutput, lookupProvider));
     event.addProvider(new MantleFluidTagProvider(packOutput, lookupProvider));
     event.addProvider(new slimeknights.mantle.datagen.tag.MantleItemTagProvider(packOutput, lookupProvider));

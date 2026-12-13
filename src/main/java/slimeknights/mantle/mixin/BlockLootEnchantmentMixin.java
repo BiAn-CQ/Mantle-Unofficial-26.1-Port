@@ -21,9 +21,9 @@ public abstract class BlockLootEnchantmentMixin {
   private static void mantle$fortune(ItemInstance tool, Holder<Enchantment> enchantment, int level,
                                       LootContext context, CallbackInfoReturnable<Integer> callback) {
     if (enchantment.is(Enchantments.FORTUNE)
-        && context.getOptionalParameter(LootContextParams.BLOCK_STATE) != null
-        && context.getOptionalParameter(LootContextParams.ORIGIN) != null
-        && context.getOptionalParameter(LootContextParams.THIS_ENTITY) instanceof LivingEntity entity) {
+        && context.getOptional(LootContextParams.BLOCK_STATE) != null
+        && context.getOptional(LootContextParams.ORIGIN) != null
+        && context.getOptional(LootContextParams.THIS_ENTITY) instanceof LivingEntity entity) {
       callback.setReturnValue(MantleAttributes.getEnchantmentLevel(entity, MantleAttributes.FORTUNE_BOOST, callback.getReturnValueI()));
     }
   }

@@ -1,5 +1,7 @@
 package slimeknights.mantle.fluid;
 
+import net.neoforged.neoforge.fluids.FluidInstance;
+import net.minecraft.util.Prediction;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import net.minecraft.core.BlockPos;
@@ -26,7 +28,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.SoundAction;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import slimeknights.mantle.fluid.FluidType;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
@@ -55,7 +57,7 @@ public class FluidTransferHelper {
 
   /** Gets the given sound from the fluid */
   public static SoundEvent getSound(FluidStack fluid, SoundAction action, SoundEvent fallback) {
-    SoundEvent event = fluid.getFluid().getFluidType().getSound(fluid, action);
+    SoundEvent event = fluid.getFluid().getSound(action);
     if (event == null) {
       return fallback;
     }
@@ -69,7 +71,7 @@ public class FluidTransferHelper {
 
   /** Gets the fill sound for a fluid */
   public static SoundEvent getFillSound(FluidStack fluid) {
-    return getSound(fluid, SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL);
+    return fluid.getFluid().getPickupSound().orElse(SoundEvents.BUCKET_FILL);
   }
 
   /**
@@ -158,15 +160,15 @@ public class FluidTransferHelper {
       Fluid fluid = bucket.content;
       if (fluid != Fluids.EMPTY) {
         if (!world.isClientSide()) {
-          FluidStack fluidStack = new FluidStack(bucket.content, FluidType.BUCKET_VOLUME);
+          FluidStack fluidStack = new FluidStack(bucket.content, FluidInstance.BUCKET_VOLUME);
           try (Transaction transaction = Transaction.openRoot()) {
             // Fish buckets must be inserted completely before their extra content is spawned.
-            if (handler.insert(FluidResource.of(fluidStack), FluidType.BUCKET_VOLUME, transaction) == FluidType.BUCKET_VOLUME) {
+            if (handler.insert(FluidResource.of(fluidStack), FluidInstance.BUCKET_VOLUME, transaction) == FluidInstance.BUCKET_VOLUME) {
               transaction.commit();
               SoundEvent sound = getEmptySound(fluidStack);
               bucket.checkExtraContent(player, world, held, pos.relative(offset));
               world.playSound(null, pos, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-              player.sendOverlayMessage(Component.translatable(KEY_FILLED, COMMA_FORMAT.format(FluidType.BUCKET_VOLUME), fluidStack.getHoverName()));
+              player.sendOverlayMessage(Component.translatable(KEY_FILLED, COMMA_FORMAT.format(FluidInstance.BUCKET_VOLUME), fluidStack.getHoverName()));
               if (!player.isCreative()) {
                 var remainder = held.getCraftingRemainder();
                 player.setItemInHand(hand, remainder == null ? ItemStack.EMPTY : remainder.create());
@@ -451,7 +453,7 @@ public class FluidTransferHelper {
       return filledStack;
     }
     if (!player.getInventory().add(filledStack)) {
-      player.drop(filledStack, false);
+      player.drop(filledStack, false, Prediction.SERVER_ONLY);
     }
     return emptyStack;
   }

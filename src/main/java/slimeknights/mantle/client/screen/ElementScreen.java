@@ -1,8 +1,8 @@
 package slimeknights.mantle.client.screen;
 
+import net.minecraft.client.gui.GuiPipeline;
 import lombok.AllArgsConstructor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -38,7 +38,7 @@ public class ElementScreen {
    * @param yPos Y-Coordinate on the screen
    */
   public void draw(GuiGraphicsExtractor graphics, int xPos, int yPos, int blitOffset) {
-    graphics.blit(RenderPipelines.GUI_TEXTURED, this.texture, xPos, yPos, this.x, this.y, this.w, this.h, this.w, this.h, this.texW, this.texH, -1);
+    graphics.blit(GuiPipeline.TEXTURED, this.texture, xPos, yPos, this.x, this.y, this.w, this.h, this.w, this.h, this.texW, this.texH, -1);
   }
 
   /**

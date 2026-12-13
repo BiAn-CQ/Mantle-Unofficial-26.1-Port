@@ -8,7 +8,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.RegistryOps.RegistryInfoLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import slimeknights.mantle.data.loadable.ErrorFactory;
@@ -34,7 +34,7 @@ public record DatapackRegistryLoadable<T>(ResourceKey<? extends Registry<T>> key
 
   @Override
   public Holder<T> fromKey(Identifier name, String key, TypedMap context) {
-    RegistryInfoLookup lookup = context.getOrThrow(ContextKey.REGISTRY_LOOKUP, ErrorFactory.JSON_SYNTAX_ERROR);
+    HolderGetter.Provider lookup = context.getOrThrow(ContextKey.REGISTRY_LOOKUP, ErrorFactory.JSON_SYNTAX_ERROR);
     Optional<Reference<T>> holder = RegistryHelper.lookup(lookup, this.key, name);
     if (holder.isPresent()) {
       return holder.get();

@@ -8,7 +8,7 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess.RegistryEntry;
@@ -22,8 +22,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Stream;
 
-import static net.minecraft.commands.synchronization.SuggestionProviders.register;
-import static slimeknights.mantle.Mantle.getResource;
+import static net.minecraft.commands.suggestions.SuggestionProviders.serverOnly;
 
 /**
  * Argument type that supports any vanilla registry plus custom tag sources. Due to the lack of context, not a true argument type but rather helpers.
@@ -48,22 +47,22 @@ public class TagSourceArgument {
   /** Creates and registers all suggestion providers */
   @Internal
   public static void registerSuggestions() {
-    SOURCE = register(getResource("tag_source"), (context, builder) ->
-      SharedSuggestionProvider.suggestResource(allKeys(context).map(ResourceKey::identifier), builder));
-    TAG = register(getResource("tag_source_tag"), (context, builder) -> {
+    SOURCE = serverOnly((server, context, builder) ->
+      SuggestionContext.suggestResource(allKeys(context).map(ResourceKey::identifier), builder));
+    TAG = serverOnly((server, context, builder) -> {
       TagSource<?> result = get(context);
-      return SharedSuggestionProvider.suggestResource(result.tagKeys().map(TagKey::location), builder);
+      return SuggestionContext.suggestResource(result.tagKeys().map(TagKey::location), builder);
     });
-    VALUE = register(getResource("tag_source_value"), (context, builder) -> {
+    VALUE = serverOnly((server, context, builder) -> {
       TagSource<?> result = get(context);
-      return SharedSuggestionProvider.suggestResource(result.valueKeys(), builder);
+      return SuggestionContext.suggestResource(result.valueKeys(), builder);
     });
-    ENTRY = register(getResource("tag_source_entry"), (context, builder) -> {
+    ENTRY = serverOnly((server, context, builder) -> {
       TagSource<?> result = get(context);
       // entries
-      SharedSuggestionProvider.suggestResource(result.valueKeys(), builder);
+      SuggestionContext.suggestResource(result.valueKeys(), builder);
       // tags
-      SharedSuggestionProvider.suggestResource(result.tagKeys().map(TagKey::location), builder, "#");
+      SuggestionContext.suggestResource(result.tagKeys().map(TagKey::location), builder, "#");
       return builder.buildFuture();
     });
   }
@@ -103,21 +102,21 @@ public class TagSourceArgument {
 
   /** Creates an entry (tag or value) argument builder with the given name */
   public static RequiredArgumentBuilder<CommandSourceStack,ResourceOrTagKeyArgument.Result> entryArgument(String key) {
-    return Commands.argument(key, ResourceOrTagKeyArgument.key()).suggests(ENTRY);
+    return Commands.argument(key, ResourceOrTagKeyArgument.key().toBrigadier()).suggests(ENTRY);
   }
 
   /** Gets a stream of all tag source keys */
-  public static Stream<TagSource<?>> allSources(CommandContext<? extends SharedSuggestionProvider> context) {
+  public static Stream<TagSource<?>> allSources(CommandContext<?> context) {
     return Stream.concat(
-      context.getSource().registryAccess().registries().map(entry -> new RegistryTagSource<>(entry.value())),
+      slimeknights.mantle.command.RegistryArgument.registryAccess(context).registries().map(entry -> new RegistryTagSource<>(entry.value())),
       CUSTOM_TAG_SOURCES.values().stream()
     );
   }
 
   /** Gets a stream of all tag source keys */
-  public static Stream<ResourceKey<? extends Registry<?>>> allKeys(CommandContext<? extends SharedSuggestionProvider> context) {
+  public static Stream<ResourceKey<? extends Registry<?>>> allKeys(CommandContext<?> context) {
     return Stream.concat(
-      context.getSource().registryAccess().registries().map(RegistryEntry::key),
+      slimeknights.mantle.command.RegistryArgument.registryAccess(context).registries().map(RegistryEntry::key),
       CUSTOM_TAG_SOURCES.keySet().stream()
     );
   }
@@ -126,7 +125,7 @@ public class TagSourceArgument {
   /* Argument fetching */
 
   /** Gets the result of this argument */
-  public static TagSource<?> get(CommandContext<? extends SharedSuggestionProvider> context) throws CommandSyntaxException {
+  public static TagSource<?> get(CommandContext<?> context) throws CommandSyntaxException {
     Identifier id = context.getArgument("type", Identifier.class);
     ResourceKey<? extends Registry<?>> key = ResourceKey.createRegistryKey(id);
     // try a custom source first, saves a lookup to the registry
@@ -134,7 +133,7 @@ public class TagSourceArgument {
     if (custom != null) {
       return custom;
     }
-    return new RegistryTagSource<>(context.getSource().registryAccess()
+    return new RegistryTagSource<>(slimeknights.mantle.command.RegistryArgument.registryAccess(context)
       .lookup(key)
       .orElseThrow(() -> NOT_FOUND.create(id)));
   }

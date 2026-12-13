@@ -194,11 +194,13 @@ class MantleCompatibilityTest {
     var state = mock(BlockState.class, CALLS_REAL_METHODS);
     doReturn(block).when(state).getBlock();
     var entity = mock(LivingEntity.class);
-    when(entity.getFluidTypeHeight(Fluids.WATER.getFluidType())).thenReturn(0.0);
+    var interaction = mock(net.minecraft.world.entity.EntityFluidInteraction.class);
+    when(entity.getFluidInteraction()).thenReturn(interaction);
+    when(interaction.getFluidHeight(Fluids.WATER)).thenReturn(0.0);
     state.entityInside(mock(Level.class), BlockPos.ZERO, entity, InsideBlockEffectApplier.NOOP, false);
     verifyNoInteractions(supplier);
     verify(entity, never()).addEffect(any(MobEffectInstance.class));
-    when(entity.getFluidTypeHeight(Fluids.WATER.getFluidType())).thenReturn(1.0);
+    when(interaction.getFluidHeight(Fluids.WATER)).thenReturn(1.0);
     state.entityInside(mock(Level.class), BlockPos.ZERO, entity, InsideBlockEffectApplier.NOOP, false);
     verify(supplier).get();
     verify(entity).addEffect(effect);

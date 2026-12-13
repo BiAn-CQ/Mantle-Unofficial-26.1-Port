@@ -1,5 +1,6 @@
 package slimeknights.mantle.registration.adapter;
 
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import org.apache.commons.lang3.function.TriFunction;
 import net.minecraft.world.entity.EntityType;
@@ -10,7 +11,8 @@ import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.HangingSignItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Item.Properties;
-import net.minecraft.world.item.SignItem;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.StandingAndWallBlockItem;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
@@ -201,8 +203,8 @@ public class ItemRegistryAdapter extends EnumRegistryAdapter<Item> {
     } else {
       burnableItem = (block, burnTime) -> new BlockItem(block, defaultProps);
       burnableTallItem = (block) -> new DoubleHighBlockItem(block, defaultProps);
-      burnableSignItem = (props, standing, wall) -> new SignItem(standing, wall, props);
-      burnableHangingSignItem = (props, ceiling, wall) -> new HangingSignItem(ceiling, wall, props);
+      burnableSignItem = (props, standing, wall) -> new StandingAndWallBlockItem(standing, wall, Direction.DOWN, props.signText());
+      burnableHangingSignItem = (props, ceiling, wall) -> new HangingSignItem(ceiling, wall, props.signText());
     }
 
     // planks
@@ -275,6 +277,6 @@ public class ItemRegistryAdapter extends EnumRegistryAdapter<Item> {
    * @return  Spawn egg item instance
    */
   public SpawnEggItem registerSpawnEgg(Supplier<? extends EntityType<? extends Mob>> type, int primary, int secondary, String baseName) {
-    return register(new SpawnEggItem(new Properties().spawnEgg(type.get())), baseName + "_spawn_egg");
+    return register(new SpawnEggItem(new Properties().spawns(type.get()).dispensed(DispenseBehaviorIds.SPAWN_EGG)), baseName + "_spawn_egg");
   }
 }

@@ -1,5 +1,6 @@
 package slimeknights.mantle.recipe.data.mock;
 
+import net.neoforged.neoforge.common.conditions.ConditionalOps;
 import com.google.gson.JsonElement;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
@@ -51,7 +52,7 @@ public abstract class MockRecipeProvider implements DataProvider {
 
     /** Serializes this to JSON */
     public JsonElement serialize(MockRecipe.Serializer serializer) {
-      return serializer.serialize(Advancement.CONDITIONAL_CODEC, Optional.of(advancement));
+      return serializer.serialize(ConditionalOps.createConditionalCodecWithConditions(Advancement.CODEC), Optional.of(advancement));
     }
   }
 
@@ -60,6 +61,11 @@ public abstract class MockRecipeProvider implements DataProvider {
     List<MockRecipe> recipes = new ArrayList<>();
     List<ConditionalAdvancement> advancements = new ArrayList<>();
     MockRecipeConsumer consumer = new MockRecipeConsumer() {
+      @Override
+      public HolderLookup.Provider registries() {
+        return registries;
+      }
+
       @Override
       public void accept(MockRecipe mockRecipe) {
         recipes.add(mockRecipe);

@@ -3,24 +3,24 @@ package slimeknights.mantle.registration;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.BaseFlowingFluid;
+import slimeknights.mantle.fluid.FluidType;
 
 import javax.annotation.Nullable;
 import java.util.function.Supplier;
 
 /**
- * Fluid properties' builder class, since the Forge one requires too many suppliers that we do not have access to yet
+ * Configures a fluid and its deferred block registration.
  */
 @Getter
 @RequiredArgsConstructor(access = AccessLevel.PROTECTED)
 public class FluidBuilder<T extends FluidBuilder<T>> {
   protected Supplier<? extends FluidType> type;
   @Nullable
-  protected Supplier<? extends Item> bucket;
+  protected ResourceKey<Item> bucket;
   @Nullable
   protected Supplier<? extends LiquidBlock> block;
   private int slopeFindDistance = 4;
@@ -41,8 +41,8 @@ public class FluidBuilder<T extends FluidBuilder<T>> {
     return (T) this;
   }
 
-  /** Sets the supplier for the bucket */
-  public T bucket(Supplier<? extends Item> value) {
+  /** Sets the item key for the bucket. The item itself can be registered after the fluid. */
+  public T bucket(ResourceKey<Item> value) {
     this.bucket = value;
     return self();
   }
@@ -80,19 +80,12 @@ public class FluidBuilder<T extends FluidBuilder<T>> {
     return self();
   }
 
-  /**
-   * Builds Forge fluid properties from this builder
-   * @param still    Still fluid supplier
-   * @param flowing  Flowing supplier
-   * @return  Forge fluid properties
-   */
-  public BaseFlowingFluid.Properties build(Supplier<? extends FluidType> type, Supplier<? extends Fluid> still, Supplier<? extends Fluid> flowing) {
-    return new BaseFlowingFluid.Properties(type, still, flowing)
-        .slopeFindDistance(this.slopeFindDistance)
-        .levelDecreasePerBlock(this.levelDecreasePerBlock)
-        .explosionResistance(this.explosionResistance)
-        .tickRate(this.tickRate)
-        .block(this.block)
-        .bucket(this.bucket);
+  /** Builds the properties passed to the registered fluid. */
+  public Fluid.Properties build() {
+    Fluid.Properties properties = type.get().createFluidProperties().explosionResistance(explosionResistance);
+    if (bucket != null) {
+      properties.bucketItem(bucket);
+    }
+    return properties;
   }
 }

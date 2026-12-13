@@ -9,13 +9,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class NameableBlockEntityTest {
   private static NameableBlockEntity create() {
-    return new NameableBlockEntity(BlockEntityType.CHEST, BlockPos.ZERO, Blocks.CHEST.defaultBlockState(), Component.literal("Chest")) {
+    return new NameableBlockEntity(BlockEntityTypes.CHEST, BlockPos.ZERO, Blocks.CHEST.defaultBlockState(), Component.literal("Chest")) {
       @Override
       public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.entity.player.Player player) {
         return null;

@@ -1,5 +1,10 @@
 package slimeknights.mantle.loot.function;
 
+import java.util.Set;
+import net.minecraft.util.context.ContextKey;
+import net.minecraft.core.Holder;
+import slimeknights.mantle.data.MantleCodecs;
+import java.util.Optional;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.SimpleContainer;
@@ -21,21 +26,26 @@ import java.util.List;
 /**
  * Loot function to set the fluid on a dropped item
  */
-public class SetFluidLootFunction extends LootItemConditionalFunction {
+public class SetFluidLootFunction extends LootItemConditionalFunction.ContextUser {
   public static final MapCodec<SetFluidLootFunction> CODEC = RecordCodecBuilder.mapCodec(instance ->
-    commonFields(instance).and(FluidStackTemplate.CODEC.fieldOf("fluid").forGetter(function -> function.fluid))
+    instance.group(MantleCodecs.LOOT_CONDITION.forGetter(function -> function.condition)).and(FluidStackTemplate.CODEC.fieldOf("fluid").forGetter(function -> function.fluid))
       .apply(instance, SetFluidLootFunction::new));
 
   /** Fluid to add to the item */
   private final FluidStackTemplate fluid;
 
-  protected SetFluidLootFunction(List<LootItemCondition> conditions, FluidStackTemplate fluid) {
-    super(conditions);
+  protected SetFluidLootFunction(Optional<Holder<LootItemCondition>> condition, FluidStackTemplate fluid) {
+    super(condition);
     this.fluid = fluid;
   }
 
   protected SetFluidLootFunction(LootItemCondition[] conditions, FluidStackTemplate fluid) {
-    this(List.of(conditions), fluid);
+    this(MantleCodecs.lootCondition(List.of(conditions)), fluid);
+  }
+
+  @Override
+  public Set<ContextKey<?>> getRequiredParams() {
+    return Set.of();
   }
 
   @Override

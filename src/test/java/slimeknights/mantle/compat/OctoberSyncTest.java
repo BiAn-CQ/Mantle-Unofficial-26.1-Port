@@ -5,7 +5,7 @@ import com.mojang.serialization.JsonOps;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.RegistryCodecs;
+import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
@@ -38,7 +38,7 @@ class OctoberSyncTest {
     var provider = new RegistrySetBuilder().add(registry, context -> context.register(value, "virtual value")).build(RegistryAccess.EMPTY);
     var holder = provider.lookupOrThrow(registry).getOrThrow(value);
     var ops = ContextKey.optionalRegistryOps(ContextKey.lookupContext(provider).build());
-    var codec = RegistryCodecs.homogeneousList(registry);
+    var codec = RegistryCodecs.holderSet(registry);
     var encoded = codec.encodeStart(ops, HolderSet.direct(holder)).getOrThrow();
     assertThat(encoded.toString()).contains("test:entry");
     assertThat(codec.parse(ops, encoded).getOrThrow().get(0).value()).isEqualTo("virtual value");

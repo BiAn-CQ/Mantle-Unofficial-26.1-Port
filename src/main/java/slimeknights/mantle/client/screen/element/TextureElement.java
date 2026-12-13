@@ -21,11 +21,11 @@ public record TextureElement(Identifier texture, int u, int v, int width, int he
 
   @Override
   public void draw(GuiGraphicsExtractor graphics, int xPos, int yPos, int blitOffset) {
-    graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, xPos, yPos, this.u, this.v, this.width, this.height, this.width, this.height, this.texWidth, this.texHeight, -1);
+    graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, texture, xPos, yPos, this.u, this.v, this.width, this.height, this.width, this.height, this.texWidth, this.texHeight, -1);
   }
 
   @Override
   public void drawInternal(GuiGraphicsExtractor graphics, int xPos, int yPos, int blitOffset, int uOffset, int vOffset, int width, int height) {
-    graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, xPos, yPos, this.u + uOffset, this.v + vOffset, width, height, width, height, this.texWidth, this.texHeight, -1);
+    graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, texture, xPos, yPos, this.u + uOffset, this.v + vOffset, width, height, width, height, this.texWidth, this.texHeight, -1);
   }
 }

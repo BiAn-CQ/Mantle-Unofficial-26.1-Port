@@ -1,18 +1,18 @@
 package slimeknights.mantle.util;
 
+import net.minecraft.world.item.component.SwingAnimation;
 import lombok.RequiredArgsConstructor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.capabilities.EntityCapability;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import java.util.function.Function;
 import slimeknights.mantle.Mantle;
-import slimeknights.mantle.network.MantleNetwork;
-import slimeknights.mantle.network.packet.SwingArmPacket;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
@@ -46,7 +46,7 @@ public class OffhandCooldownTracker {
 
   /** Registers the capability with the event bus */
   public static void register(RegisterCapabilitiesEvent event) {
-    event.registerEntity(CAPABILITY, EntityType.PLAYER, (player, context) -> getOrCreate(player));
+    event.registerEntity(CAPABILITY, EntityTypes.PLAYER, (player, context) -> getOrCreate(player));
   }
 
   /** Gets the tracker for one logical player identity. */
@@ -117,7 +117,7 @@ public class OffhandCooldownTracker {
     if (ticksExisted > this.attackReady || this.lastCooldown == 0) {
       return 1.0f;
     }
-    return Mth.clamp((this.lastCooldown + ticksExisted - this.attackReady) / (float) this.lastCooldown, 0f, 1f);
+    return Math.clamp((this.lastCooldown + ticksExisted - this.attackReady) / (float) this.lastCooldown, 0f, 1f);
   }
 
   /**
@@ -179,18 +179,6 @@ public class OffhandCooldownTracker {
 
   /** Swings the entities hand without resetting cooldown */
   public static void swingHand(LivingEntity entity, InteractionHand hand, boolean updateSelf) {
-    if (!entity.swinging || entity.swingTime >= entity.getCurrentSwingDuration() / 2 || entity.swingTime < 0) {
-      entity.swingTime = -1;
-      entity.swinging = true;
-      entity.swingingArm = hand;
-      if (!entity.level().isClientSide()) {
-        SwingArmPacket packet = new SwingArmPacket(entity, hand);
-        if (updateSelf) {
-          MantleNetwork.INSTANCE.sendToTrackingAndSelf(packet, entity);
-        } else {
-          MantleNetwork.INSTANCE.sendToTracking(packet, entity);
-        }
-      }
-    }
+    entity.swing(hand, SwingAnimation.DEFAULT, updateSelf);
   }
 }

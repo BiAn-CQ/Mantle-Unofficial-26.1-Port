@@ -1,6 +1,7 @@
 package slimeknights.mantle.registration.object;
 
 import lombok.Getter;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
@@ -8,14 +9,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.fluids.FluidType;
+import slimeknights.mantle.fluid.FluidType;
 import slimeknights.mantle.Mantle;
 import slimeknights.mantle.recipe.helper.FluidOutput;
 import slimeknights.mantle.recipe.ingredient.FluidIngredient;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
@@ -63,7 +63,7 @@ public class FluidObject<F extends Fluid> extends HolderWrapper<Fluid,F> impleme
    */
   @Nullable
   public Item getBucket() {
-    Item bucket = get().getBucket();
+    Item bucket = asItem();
     if (bucket == Items.AIR) {
       return null;
     }
@@ -77,7 +77,7 @@ public class FluidObject<F extends Fluid> extends HolderWrapper<Fluid,F> impleme
    */
   @Override
   public Item asItem() {
-    return get().getBucket();
+    return BuiltInRegistries.ITEM.getValueOrThrow(get().getBucket());
   }
 
   /**

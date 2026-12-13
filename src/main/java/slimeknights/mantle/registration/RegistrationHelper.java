@@ -20,7 +20,11 @@ public class RegistrationHelper {
   private static final List<WoodType> WOOD_TYPES = new ArrayList<>();
 
   /** Properties for a standard bucket item */
-  public static final Item.Properties BUCKET_PROPS = new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1);
+  public static final Item.Properties BUCKET_PROPS = bucketProperties();
+
+  public static Item.Properties bucketProperties() {
+    return new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1);
+  }
 
   /**
    * Gets a holder for a registry object
@@ -40,7 +44,6 @@ public class RegistrationHelper {
   public static void registerWoodType(WoodType type) {
     synchronized (WOOD_TYPES) {
       WOOD_TYPES.add(type);
-      WoodType.register(type);
     }
   }
 

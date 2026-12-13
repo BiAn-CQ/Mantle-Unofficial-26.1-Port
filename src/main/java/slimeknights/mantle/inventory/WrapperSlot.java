@@ -25,7 +25,7 @@ public class WrapperSlot extends Slot {
    * instead of mutating the original slot.
    */
   public WrapperSlot(Slot slot, int x, int y) {
-    super(slot.container, slot.getSlotIndex(), x, y);
+    super(slot.container, slot.getSlotIndex(), x, y, slot.getSection());
     this.parent = slot instanceof WrapperSlot wrapper ? wrapper.rootParent() : slot;
     this.index = slot.index;
   }

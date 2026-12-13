@@ -1,5 +1,6 @@
 package slimeknights.mantle.util;
 
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.DefaultedRegistry;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
@@ -30,9 +31,9 @@ public class RegistryHelper {
     return (ResourceKey<? extends Registry<T>>)registry;
   }
 
-  public static <T> java.util.Optional<Holder.Reference<T>> lookup(net.minecraft.resources.RegistryOps.RegistryInfoLookup lookup,
+  public static <T> java.util.Optional<Holder.Reference<T>> lookup(HolderGetter.Provider lookup,
       ResourceKey<? extends Registry<T>> registry, net.minecraft.resources.Identifier name) {
-    return lookup.lookup(registry).flatMap(info -> info.getter().get(ResourceKey.create(registry, name)));
+    return lookup.lookup(registry).flatMap(info -> info.get(ResourceKey.create(registry, name)));
   }
 
   /** Gets the registry for the given key, dealing with tags */

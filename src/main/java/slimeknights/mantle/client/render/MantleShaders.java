@@ -14,6 +14,6 @@ public final class MantleShaders {
   /** Registers the custom render pipelines used by Mantle. */
   @SubscribeEvent
   static void registerPipelines(RegisterRenderPipelinesEvent event) {
-    event.registerPipeline(MantleRenderTypes.TRANSLUCENT_FULLBRIGHT_PIPELINE);
+    event.registerDynamicPipelines((registrar, context) -> registrar.registerOit(MantleRenderTypes::fullbrightPipeline));
   }
 }

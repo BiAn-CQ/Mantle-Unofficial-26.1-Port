@@ -53,7 +53,7 @@ class RecipePageTest {
     var crafting = new ShapedRecipe(COMMON, BOOK, ShapedRecipePattern.of(Map.of('S', Ingredient.of(Items.STICK)), List.of("S")), result);
     var cooking = new SmeltingRecipe(COMMON, new AbstractCookingRecipe.CookingBookInfo(CookingBookCategory.MISC, ""),
       Ingredient.of(Items.STICK), result, 0, 200);
-    var recipes = RecipeMap.create(List.of(holder("test:crafting", crafting), holder("test:cooking", cooking)));
+    var recipes = RecipeMap.createClient(List.of(holder("test:crafting", crafting), holder("test:cooking", cooking)));
     var minecraft = mock(Minecraft.class);
     try (var singleton = mockStatic(Minecraft.class); var synced = mockStatic(ClientEvents.class)) {
       singleton.when(Minecraft::getInstance).thenReturn(minecraft);
@@ -94,7 +94,7 @@ class RecipePageTest {
     var minecraft = mock(Minecraft.class);
     try (var singleton = mockStatic(Minecraft.class); var synced = mockStatic(ClientEvents.class)) {
       singleton.when(Minecraft::getInstance).thenReturn(minecraft);
-      synced.when(ClientEvents::getSyncedRecipes).thenReturn(RecipeMap.create(List.of(holder("test:shapeless", recipe))));
+      synced.when(ClientEvents::getSyncedRecipes).thenReturn(RecipeMap.createClient(List.of(holder("test:shapeless", recipe))));
       var page = new ContentCrafting();
       page.recipe = "test:shapeless";
       page.load();

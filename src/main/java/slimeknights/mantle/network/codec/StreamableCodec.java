@@ -20,7 +20,7 @@ public record StreamableCodec<T>(Streamable<T> streamable, Consumer<TypedMapBuil
 
   /** Creates the context for the given buffer */
   private TypedMap createContext(RegistryFriendlyByteBuf buffer) {
-    TypedMapBuilder builder = ContextKey.lookupContext(buffer.registryAccess());
+    TypedMapBuilder builder = ContextKey.lookupContext(buffer.registries());
     context.accept(builder);
     return builder.build();
   }

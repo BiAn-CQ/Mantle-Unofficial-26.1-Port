@@ -15,12 +15,12 @@ import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import net.neoforged.neoforge.client.fluid.FluidTintSources;
-import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.core.Registry;
 import slimeknights.mantle.Mantle;
 import slimeknights.mantle.data.listener.IEarlySafeManagerReloadListener;
-import slimeknights.mantle.fluid.InvertedFluidType;
+import slimeknights.mantle.fluid.InvertedFluid;
 
 import javax.annotation.Nullable;
 import java.io.IOException;
@@ -39,10 +39,10 @@ public class FluidTextureManager implements IEarlySafeManagerReloadListener {
   /* Instance data */
   private static final FluidTextureManager INSTANCE = new FluidTextureManager();
   /** Stack-sensitive tint sources supplied by fluids whose color is not constant. */
-  private static final Map<FluidType,FluidTintSource> TINT_SOURCES = new IdentityHashMap<>();
-  private static final java.util.Set<FluidType> TRANSLUCENT_TYPES = Collections.newSetFromMap(new IdentityHashMap<>());
+  private static final Map<Fluid,FluidTintSource> TINT_SOURCES = new IdentityHashMap<>();
+  private static final java.util.Set<Fluid> TRANSLUCENT_TYPES = Collections.newSetFromMap(new IdentityHashMap<>());
   /** Map of fluid type to texture */
-  private Map<FluidType,FluidTexture> textures = Collections.emptyMap();
+  private volatile Map<Fluid,FluidTexture> textures = Collections.emptyMap();
   /** Fallback texture instance */
   private static final FluidTexture FALLBACK = new FluidTexture(Identifier.parse("block/water_still"), Identifier.parse("block/water_flow"), null, null, 0, -1, -1, false, false, 0, 0);
 
@@ -63,30 +63,29 @@ public class FluidTextureManager implements IEarlySafeManagerReloadListener {
    * keeps that data-driven path while allowing component-bearing fluid stacks,
    * such as potions, to choose their final color from the stack.
    */
-  public static void registerTintSource(FluidType type, FluidTintSource tintSource) {
+  public static void registerTintSource(Fluid type, FluidTintSource tintSource) {
     TINT_SOURCES.put(type, tintSource);
   }
 
   /** Forces the world fluid model into the translucent layer, including opaque resource-pack textures. */
-  public static void registerTranslucent(FluidType type) {
+  public static void registerTranslucent(Fluid type) {
     TRANSLUCENT_TYPES.add(type);
   }
 
   public static void registerModels(RegisterFluidModelsEvent event) {
     for (net.minecraft.world.level.material.Fluid fluid : BuiltInRegistries.FLUID) {
-      FluidType type = fluid.getFluidType();
-      FluidTexture data = INSTANCE.textures.get(type);
-      if (data == null) {
+      FluidTexture data = INSTANCE.textures.get(fluid);
+      if (data == null || fluid == Fluids.EMPTY || fluid == Fluids.WATER || fluid == Fluids.LAVA) {
         continue;
       }
-      Identifier flowing = type instanceof InvertedFluidType ? data.flowing().withSuffix("_inverted") : data.flowing();
+      Identifier flowing = fluid instanceof InvertedFluid ? data.flowing().withSuffix("_inverted") : data.flowing();
       Material overlay = data.overlay() == null ? null : new Material(data.overlay());
-      FluidTintSource tint = TINT_SOURCES.get(type);
+      FluidTintSource tint = TINT_SOURCES.get(fluid);
       if (tint == null && data.color() != -1) {
         tint = FluidTintSources.constant(data.color());
       }
-      boolean translucent = TRANSLUCENT_TYPES.contains(type);
-      event.register(new FluidModel.Unbaked(new Material(data.still(), translucent), new Material(flowing, translucent), overlay, tint), fluid);
+      boolean translucent = TRANSLUCENT_TYPES.contains(fluid);
+      event.register(fluid, new FluidModel.Unbaked(new Material(data.still(), translucent), new Material(flowing, translucent), overlay, tint));
     }
   }
 
@@ -105,14 +104,14 @@ public class FluidTextureManager implements IEarlySafeManagerReloadListener {
     }
 
     // start building fluid type map
-    Map<FluidType, FluidTexture> map = new HashMap<>();
-    Registry<FluidType> fluidTypeRegistry = NeoForgeRegistries.FLUID_TYPES;
+    Map<Fluid, FluidTexture> map = new HashMap<>();
+    Registry<Fluid> fluidTypeRegistry = BuiltInRegistries.FLUID;
 
 
     for (Map.Entry<Identifier,JsonElement> entry : jsons.entrySet()) {
       Identifier id = entry.getKey();
       // first step is to find the matching fluid type, if there is none ignore the file
-      FluidType type = fluidTypeRegistry.getValue(id);
+      Fluid type = fluidTypeRegistry.getValue(id);
       if (type == null || !id.equals(fluidTypeRegistry.getKey(type))) {
         Mantle.logger.debug("Ignoring fluid texture {} as no fluid type exists with that name", id);
       } else {
@@ -124,39 +123,39 @@ public class FluidTextureManager implements IEarlySafeManagerReloadListener {
         }
       }
     }
-    this.textures = map;
+    this.textures = Map.copyOf(map);
     Mantle.logger.info("Loaded {} fluid textures in {} ms", map.size(), (System.nanoTime() - time) / 1000000f);
   }
 
   /** Gets the texture for the given fluid */
-  public static FluidTexture getData(FluidType fluid) {
+  public static FluidTexture getData(Fluid fluid) {
     return INSTANCE.textures.getOrDefault(fluid, FALLBACK);
   }
 
   /** Gets the still texture for the given fluid */
-  public static Identifier getStillTexture(FluidType fluid) {
+  public static Identifier getStillTexture(Fluid fluid) {
     return getData(fluid).still();
   }
 
   /** Gets the flowing texture for the given fluid */
-  public static Identifier getFlowingTexture(FluidType fluid) {
+  public static Identifier getFlowingTexture(Fluid fluid) {
     return getData(fluid).flowing();
   }
 
   /** Gets the overlay texture for the given fluid */
   @Nullable
-  public static Identifier getOverlayTexture(FluidType fluid) {
+  public static Identifier getOverlayTexture(Fluid fluid) {
     return getData(fluid).overlay();
   }
 
   /** Gets the camera texture for the given fluid */
   @Nullable
-  public static Identifier getCameraTexture(FluidType fluid) {
+  public static Identifier getCameraTexture(Fluid fluid) {
     return getData(fluid).camera();
   }
 
   /** Gets the still texture for the given fluid */
-  public static int getColor(FluidType fluid) {
+  public static int getColor(Fluid fluid) {
     return getData(fluid).color();
   }
 }

@@ -56,7 +56,7 @@ public final class MantleItemLayerGenerator {
       ? Transparency.TRANSLUCENT : material.sprite().transparency();
     ModelBaker.Interner interner = baker.interner();
     BakedQuad.MaterialInfo materialInfo = interner.materialInfo(BakedQuad.MaterialInfo.of(
-      material, transparency, tintIndex, false, faceData.lightEmission(), faceData.ambientOcclusion()));
+      material, transparency, tintIndex, null, faceData.lightEmission(), faceData.ambientOcclusion()));
     QuadCollection.Builder quads = new QuadCollection.Builder();
 
     Vector3f from = new Vector3f(0, 0, MIN_Z);

@@ -1,5 +1,6 @@
 package slimeknights.mantle.data.client;
 
+import slimeknights.mantle.fluid.FluidType;
 import com.google.gson.JsonObject;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.CachedOutput;
@@ -64,7 +65,7 @@ public class FluidBucketModelProvider extends GenericDataProvider {
 
   /** Adds a bucket to the list from a bucket item. */
   protected void bucket(Identifier id, BucketItem bucket) {
-    model(Loadables.FLUID.getKey(bucket.content), id, bucket.content.getFluidType().isLighterThanAir());
+    model(Loadables.FLUID.getKey(bucket.content), id, FluidType.isLighterThanAir(bucket.content));
   }
 
   /** Adds a bucket to the list from a bucket item. */

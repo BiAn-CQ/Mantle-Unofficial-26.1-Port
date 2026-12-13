@@ -25,7 +25,7 @@ public class MobEffectLiquidBlock extends LiquidBlock {
 
   @Override
   protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
-    if (entity instanceof LivingEntity living && entity.getFluidTypeHeight(fluid.getFluidType()) > 0) {
+    if (entity instanceof LivingEntity living && entity.getFluidInteraction().getFluidHeight(fluid) > 0) {
       living.addEffect(effect.get());
     }
   }

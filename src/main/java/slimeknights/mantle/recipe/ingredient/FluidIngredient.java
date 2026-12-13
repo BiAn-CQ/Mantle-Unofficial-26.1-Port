@@ -1,5 +1,7 @@
 package slimeknights.mantle.recipe.ingredient;
 
+import net.minecraft.network.codec.ByteBufCodecs;
+import java.util.ArrayList;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import lombok.AccessLevel;
@@ -79,7 +81,14 @@ public abstract class FluidIngredient implements IAmLoadable {
       return switch (buffer.readByte()) {
         case 0 -> NETWORK.decode(buffer, context);
         case 1 -> of(NATIVE_LOADABLE.decode(buffer, context));
-        case 2 -> of(buffer.readList(input -> decode(input, context)));
+        case 2 -> {
+          int size = ByteBufCodecs.readCount(buffer, Integer.MAX_VALUE);
+          List<FluidIngredient> ingredients = new ArrayList<>(Math.min(size, 256));
+          for (int i = 0; i < size; i++) {
+            ingredients.add(decode(buffer, context));
+          }
+          yield of(ingredients);
+        }
         default -> throw new io.netty.handler.codec.DecoderException("Unknown fluid ingredient format");
       };
     }
@@ -91,7 +100,10 @@ public abstract class FluidIngredient implements IAmLoadable {
         NATIVE_LOADABLE.encode(buffer, nativeIngredient.ingredient, context);
       } else if (value instanceof Compound compound) {
         buffer.writeByte(2);
-        buffer.writeCollection(compound.ingredients, (output, child) -> encode(output, child, context));
+        ByteBufCodecs.writeCount(buffer, compound.ingredients.size(), Integer.MAX_VALUE);
+        for (FluidIngredient child : compound.ingredients) {
+          encode(buffer, child, context);
+        }
       } else {
         buffer.writeByte(0);
         NETWORK.encode(buffer, value, context);
@@ -314,7 +326,7 @@ public abstract class FluidIngredient implements IAmLoadable {
     @SuppressWarnings("deprecation")  // its a perfectly reasonable method to use mojang
     @Override
     public boolean test(Fluid fluid) {
-      return fluid.is(tag);
+      return fluid.builtInRegistryHolder().is(tag);
     }
 
     @Override

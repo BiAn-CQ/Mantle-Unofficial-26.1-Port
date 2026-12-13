@@ -1,5 +1,6 @@
 package slimeknights.mantle.client.model;
 
+import net.neoforged.neoforge.fluids.FluidInstance;
 import com.mojang.math.Transformation;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -28,7 +29,7 @@ import net.neoforged.neoforge.client.model.ExtraFaceData;
 import net.neoforged.neoforge.client.model.ComposedModelState;
 import net.neoforged.neoforge.client.model.UnbakedElementsHelper;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import slimeknights.mantle.fluid.FluidType;
 import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -137,7 +138,7 @@ public final class FluidContainerModel {
     Material base = firstMaterial(definition.textures(), parent, "base", "layer0");
     Material fluidMask = firstMaterial(definition.textures(), parent, "fluid", "layer1");
     ModelState state = BlockModelRotation.IDENTITY;
-    if (definition.flipGas() && !fluid.isEmpty() && fluid.getFluid().getFluidType().isLighterThanAir()) {
+    if (definition.flipGas() && !fluid.isEmpty() && FluidType.isLighterThanAir(fluid.getFluid())) {
       state = new ComposedModelState(state, new Transformation(null, new Quaternionf(0, 0, 1, 0), null, null));
     }
 
@@ -170,7 +171,7 @@ public final class FluidContainerModel {
       }
       int color = fluidColor(fluid);
       tints = override == null ? List.of(new Constant(color)) : List.of();
-      int light = fluid.getFluid().getFluidType().getLightLevel(fluid);
+      int light = fluid.getFluid().getLightEmission();
       ModelState fluidState = new ComposedModelState(state, FLUID_TRANSFORM);
       QuadCollection generated = override == null
         ? UnbakedElementsHelper.bakeItemMaskQuads(baker, 0, mask, baked, fluidState, new ExtraFaceData(0xFFFFFFFF, light, true))
@@ -210,7 +211,7 @@ public final class FluidContainerModel {
     if (model.fluidTintSource() != null) {
       return model.fluidTintSource().colorAsStack(fluid);
     }
-    return FluidTextureManager.getColor(fluid.getFluid().getFluidType());
+    return FluidTextureManager.getColor(fluid.getFluid());
   }
 
   private static final class Dynamic implements ItemModel {
@@ -236,7 +237,7 @@ public final class FluidContainerModel {
         var value = explicit.optional() && !BuiltInRegistries.FLUID.containsKey(explicit.name())
           ? net.minecraft.world.level.material.Fluids.LAVA : BuiltInRegistries.FLUID.getValue(explicit.name());
         contained = value == null || value == net.minecraft.world.level.material.Fluids.EMPTY ? FluidStack.EMPTY
-          : slimeknights.mantle.util.DataComponentHelper.makeStack(value, FluidType.BUCKET_VOLUME, explicit.components());
+          : slimeknights.mantle.util.DataComponentHelper.makeStack(value, FluidInstance.BUCKET_VOLUME, explicit.components());
       } else {
         contained = net.neoforged.neoforge.transfer.fluid.FluidUtil.getFirstStackContained(stack);
       }
@@ -246,7 +247,7 @@ public final class FluidContainerModel {
         return;
       }
       FluidStack fluid = contained.copy();
-      fluid.setAmount(FluidType.BUCKET_VOLUME);
+      fluid.setAmount(FluidInstance.BUCKET_VOLUME);
       FluidKey key = new FluidKey(fluid);
       cache.computeIfAbsent(key, value -> bakeContainer(context, transformation, definition, value.fluid()))
           .update(output, stack, resolver, displayContext, level, owner, seed);
