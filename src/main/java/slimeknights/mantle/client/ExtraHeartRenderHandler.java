@@ -15,7 +15,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import slimeknights.mantle.Mantle;
@@ -126,7 +125,10 @@ public class ExtraHeartRenderHandler {
 
     // grab max health as the max of it or the health we will display
     // cap it to 20, as this just determines heart count
-    int maxHealth = Math.max(Mth.ceil(player.getAttributeValue(Attributes.MAX_HEALTH)), Math.max(displayHealth, health));
+    int maxHealth = Math.max(Mth.ceil(player.getAttributeValue(Attributes.MAX_HEALTH)), health);
+    if (highlight && displayHealth > maxHealth) {
+      maxHealth = displayHealth;
+    }
     int absorb = Mth.ceil(player.getAbsorptionAmount());
 
     // make hearts bounce with regen
@@ -224,10 +226,10 @@ public class ExtraHeartRenderHandler {
       gui.leftHeight += absorptionOffset;
     }
 
+    // Mantle already reserved space for its hearts. Let cancellation suppress the
+    // vanilla layer's Post event so its height listeners cannot add a second offset.
     event.setCanceled(true);
     Profiler.get().pop();
-    //noinspection UnstableApiUsage  I do what I want (more accurately, we override the renderer but want to let others still respond in post)
-    NeoForge.EVENT_BUS.post(new RenderGuiLayerEvent.Post(graphics, event.getPartialTick(), event.getName(), event.getLayer()));
   }
 
   /** Computes the color U offset for a given heart index */

@@ -11,6 +11,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -65,19 +66,19 @@ public class FluidContainerIngredient implements net.neoforged.neoforge.common.c
   public int amount() { return amount; }
   public List<ItemStack> displayStacks() { return display.stream().map(ItemStackTemplate::create).toList(); }
   public ItemStack container() { return container.map(ItemStackTemplate::create).orElse(ItemStack.EMPTY); }
-  public static FluidContainerIngredient withDisplay(FluidIngredient fluid, int amount, ItemStack... display) {
-    return new FluidContainerIngredient(fluid, amount, List.of(display), ItemStack.EMPTY);
+  public static Ingredient withDisplay(FluidIngredient fluid, int amount, ItemStack... display) {
+    return new FluidContainerIngredient(fluid, amount, List.of(display), ItemStack.EMPTY).toVanilla();
   }
-  public static FluidContainerIngredient withDisplay(FluidIngredient fluid, int amount, ItemLike... display) {
-    return new FluidContainerIngredient(fluid, amount, Arrays.stream(display).map(item -> new ItemStackTemplate(item.asItem())).toList(), Optional.empty());
+  public static Ingredient withDisplay(FluidIngredient fluid, int amount, ItemLike... display) {
+    return new FluidContainerIngredient(fluid, amount, Arrays.stream(display).map(item -> new ItemStackTemplate(item.asItem())).toList(), Optional.empty()).toVanilla();
   }
-  public static FluidContainerIngredient forContainer(FluidIngredient fluid, int amount, ItemStack container) {
-    return new FluidContainerIngredient(fluid, amount, List.of(), container);
+  public static Ingredient forContainer(FluidIngredient fluid, int amount, ItemStack container) {
+    return new FluidContainerIngredient(fluid, amount, List.of(), container).toVanilla();
   }
-  public static FluidContainerIngredient forContainer(FluidIngredient fluid, int amount, ItemLike container) {
-    return new FluidContainerIngredient(fluid, amount, List.of(), Optional.of(new ItemStackTemplate(container.asItem())));
+  public static Ingredient forContainer(FluidIngredient fluid, int amount, ItemLike container) {
+    return new FluidContainerIngredient(fluid, amount, List.of(), Optional.of(new ItemStackTemplate(container.asItem()))).toVanilla();
   }
-  public static FluidContainerIngredient fromFluid(FluidObject<?> fluid) {
+  public static Ingredient fromFluid(FluidObject<?> fluid) {
     return withDisplay(fluid.ingredient(), FluidType.BUCKET_VOLUME, fluid);
   }
   @Override public boolean isSimple() { return false; }

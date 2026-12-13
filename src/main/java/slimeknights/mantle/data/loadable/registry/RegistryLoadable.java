@@ -1,7 +1,6 @@
 package slimeknights.mantle.data.loadable.registry;
 
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import slimeknights.mantle.util.RegistryHelper;
@@ -19,8 +18,7 @@ public record RegistryLoadable<T>(Registry<T> registry, Identifier registryId) i
     this(Objects.requireNonNull(RegistryHelper.getRegistry(registryId), "Unknown registry " + registryId.identifier()), registryId.identifier());
   }
 
-  @SuppressWarnings("unchecked")
   public RegistryLoadable(Registry<T> registry) {
-    this(registry, Objects.requireNonNull(((Registry<Registry<?>>) BuiltInRegistries.REGISTRY).getKey(registry)));
+    this(registry, registry.key().identifier());
   }
 }

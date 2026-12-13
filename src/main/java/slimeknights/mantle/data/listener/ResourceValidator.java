@@ -1,5 +1,6 @@
 package slimeknights.mantle.data.listener;
 
+import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -9,11 +10,21 @@ import java.util.stream.Collectors;
 
 /** Utility that handles checking if a resource exists in any resource pack. */
 @SuppressWarnings("unused")  // API
-public class ResourceValidator implements IEarlySafeManagerReloadListener, Predicate<Identifier> {
+public class ResourceValidator implements ISafeManagerReloadListener, Predicate<Identifier> {
   private final String folder;
   private final int trim;
   private final String extension;
   protected Set<Identifier> resources;
+  private boolean loaded;
+  private ResourceManager currentManager;
+
+  public ResourceValidator(String folder, String extension) {
+    this(folder, folder, extension);
+  }
+
+  public ResourceValidator(FileToIdConverter converter) {
+    this(converter.prefix(), converter.extension());
+  }
 
   /**
    * Gets a resource validator instance
@@ -30,6 +41,11 @@ public class ResourceValidator implements IEarlySafeManagerReloadListener, Predi
 
   @Override
   public void onReloadSafe(ResourceManager manager) {
+    clear();
+    currentManager = manager;
+  }
+
+  protected void loadResourceList(ResourceManager manager) {
     int extensionLength = extension.length();
     this.resources = manager.listResources(folder, (loc) -> {
       // must have proper extension and contain valid characters
@@ -40,9 +56,18 @@ public class ResourceValidator implements IEarlySafeManagerReloadListener, Predi
     }).collect(Collectors.toUnmodifiableSet());
   }
 
+  public Set<Identifier> getResources(ResourceManager manager) {
+    if (!loaded || currentManager != manager) {
+      loadResourceList(manager);
+      currentManager = manager;
+      loaded = true;
+    }
+    return resources;
+  }
+
   @Override
   public boolean test(Identifier location) {
-    return resources.contains(location);
+    return currentManager != null && getResources(currentManager).contains(location);
   }
 
   /**
@@ -50,5 +75,7 @@ public class ResourceValidator implements IEarlySafeManagerReloadListener, Predi
    */
   public void clear() {
     resources = Set.of();
+    loaded = false;
+    currentManager = null;
   }
 }

@@ -42,7 +42,12 @@ public record EnumLoadable<E extends Enum<E>>(Class<E> enumClass, E[] allowedVal
 
   @Override
   public String getString(E object) {
-    return object.name().toLowerCase(Locale.ROOT);
+    for (E allowed : allowedValues) {
+      if (object == allowed) {
+        return object.name().toLowerCase(Locale.ROOT);
+      }
+    }
+    throw new IllegalArgumentException("Disallowed " + enumClass.getSimpleName() + " " + object);
   }
 
   @Override
