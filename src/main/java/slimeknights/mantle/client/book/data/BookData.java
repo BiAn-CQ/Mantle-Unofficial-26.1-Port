@@ -378,7 +378,7 @@ public class BookData implements IDataItem, BookScreenOpener {
   public void openGui(Component title, String page, @Nullable Consumer<String> pageUpdater, @Nullable Consumer<?> bookPickup) {
     this.load();
     ensureFontRenderer();
-    Minecraft.getInstance().setScreen(new BookScreen(title, this, page, pageUpdater, bookPickup));
+    Minecraft.getInstance().gui.setScreen(new BookScreen(title, this, page, pageUpdater, bookPickup));
   }
 
   /** Ensures page builders always see the active client font, including cached books. */

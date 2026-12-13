@@ -3,7 +3,6 @@ package slimeknights.mantle.registration;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.IEventBus;
@@ -11,6 +10,7 @@ import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import slimeknights.mantle.registration.deferred.DataComponentTypeDeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import slimeknights.mantle.Mantle;
 import slimeknights.mantle.network.codec.MantleStreamCodecs;
@@ -18,7 +18,7 @@ import slimeknights.mantle.util.OffhandCooldownTracker;
 
 /** Handles all custom data component types and attachments added by Mantle */
 public class MantleData {
-  private static final DeferredRegister<DataComponentType<?>> DATA_COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, Mantle.modId);
+  private static final DataComponentTypeDeferredRegister DATA_COMPONENTS = new DataComponentTypeDeferredRegister(Mantle.modId);
   private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Mantle.modId);
 
   private MantleData() {}
@@ -40,9 +40,7 @@ public class MantleData {
    * Component used by {@link slimeknights.mantle.MantleEvents} to temporarily store the soulbound slot on an item. Is not serialized.
    * May be used by dependencies mods in {@link LivingDeathEvent} to make items soulbound for other reasons.
    */
-  public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOULBOUND_SLOT = DATA_COMPONENTS.register("soulbound_slot", () -> DataComponentType.<Integer>builder()
-    .networkSynchronized(ByteBufCodecs.VAR_INT)
-    .build());
+  public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOULBOUND_SLOT = DATA_COMPONENTS.registerTransient("soulbound_slot", ByteBufCodecs.VAR_INT);
 
   /** Component used by {@link slimeknights.mantle.client.book.BookHelper} to store the last viewed page. */
   public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> BOOK_PAGE = DATA_COMPONENTS.register("book_page", () -> DataComponentType.<String>builder()

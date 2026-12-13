@@ -48,8 +48,7 @@ public final class MantleRenderTypes {
       // BLOCK_SNIPPET declares Sampler2 and reads the packed UV2 coordinates
       // emitted by FluidRenderer. Without the lightmap binding the geometry is
       // submitted, but the 26.1 block shader cannot produce a visible result.
-      .useLightmap()
-      .bufferSize(256);
+      .useLightmap();
     if (sort) {
       builder.sortOnUpload();
       // Match vanilla's translucent moving-block setup. Deferred block entity

@@ -13,8 +13,17 @@ import slimeknights.mantle.client.book.data.element.TextData;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class TextDataRenderer {
+  private static final Map<String, ChatFormatting> LEGACY_FORMATS = Arrays.stream(ChatFormatting.values())
+    .collect(Collectors.toUnmodifiableMap(format -> normalizeFormatName(format.name()), format -> format));
+
+  private static String normalizeFormatName(String name) {
+    return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z]", "");
+  }
 
   /**
    * @deprecated Call drawText with tooltip param and then call drawTooltip separately on the tooltip layer to prevent overlap
@@ -74,7 +83,7 @@ public class TextDataRenderer {
       String modifiers = "";
 
       if (item.useOldColor) {
-        ChatFormatting colFormat = ChatFormatting.getByName(item.color);
+        ChatFormatting colFormat = item.color == null ? null : LEGACY_FORMATS.get(normalizeFormatName(item.color));
         if(colFormat != null) {
           modifiers += colFormat;
         } else {

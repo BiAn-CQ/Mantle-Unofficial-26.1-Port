@@ -1,16 +1,14 @@
-# Mantle Unofficial 26.1 Port
+# Mantle Unofficial 26.2 Port
 
-Mantle 的 Minecraft 26.1 / NeoForge 非官方移植版，为
-Tinkers' Construct Unofficial 26.1 Port 及其他依赖 Mantle 的模组提供公共 API。
+Mantle 的 Minecraft 26.2 / NeoForge 非官方移植版，为
+Tinkers' Construct Unofficial 26.2 Port 及其他依赖 Mantle 的模组提供公共 API。
 
 ## 运行环境
 
-- Minecraft `26.1.2`
-- NeoForge `26.1.2.95` 或更高的 26.1.2 兼容版本
+- Minecraft `26.2`
+- NeoForge `26.2.0.95`
 - Java `25`
-- JEI `29.43.0.107` 或更高版本（可选）
-
-安装上述 JEI 时，NeoForge 至少需要 `26.1.2.99`。
+- JEI `30.48.0.244` 或更高版本（可选）
 
 ## 构建与测试
 

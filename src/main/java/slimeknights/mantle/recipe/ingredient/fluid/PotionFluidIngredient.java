@@ -106,7 +106,7 @@ public class PotionFluidIngredient extends FluidIngredient {
   public net.minecraft.world.item.crafting.display.SlotDisplay display() {
     return new net.minecraft.world.item.crafting.display.SlotDisplay.Composite(potion.stream().flatMap(holder -> fluids.stream().map(fluid ->
       (net.minecraft.world.item.crafting.display.SlotDisplay)new net.neoforged.neoforge.fluids.crafting.display.FluidStackSlotDisplay(
-        slimeknights.mantle.util.DataComponentHelper.makeStack(fluid.value(), FluidType.BUCKET_VOLUME,
+        new net.neoforged.neoforge.fluids.FluidStackTemplate(fluid, FluidType.BUCKET_VOLUME,
           net.minecraft.core.component.DataComponentPatch.builder().set(DataComponents.POTION_CONTENTS, new PotionContents(holder)).build())))).toList());
   }
 }

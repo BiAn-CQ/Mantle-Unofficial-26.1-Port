@@ -116,8 +116,8 @@ public class Mantle {
     FluidContainerTransferManager.INSTANCE.init();
     MantleTags.init();
     bus.addListener(net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent.class, event -> {
-      event.modify(net.minecraft.world.level.block.entity.BlockEntityType.SIGN, RegistrationHelper.buildSignBlocks());
-      event.modify(net.minecraft.world.level.block.entity.BlockEntityType.HANGING_SIGN, RegistrationHelper.buildHangingSignBlocks());
+      event.modify(net.minecraft.world.level.block.entity.BlockEntityTypes.SIGN, RegistrationHelper.buildSignBlocks());
+      event.modify(net.minecraft.world.level.block.entity.BlockEntityTypes.HANGING_SIGN, RegistrationHelper.buildHangingSignBlocks());
     });
     MantleNetwork.registerPackets();
 

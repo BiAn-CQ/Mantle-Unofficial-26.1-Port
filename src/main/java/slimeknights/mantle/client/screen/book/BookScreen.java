@@ -62,6 +62,8 @@ public class BookScreen extends Screen {
 
   // Cached instance of Minecraft fonts
   @Nullable
+  private static final Identifier UNIFORM_FONT_ID = Identifier.withDefaultNamespace("uniform");
+  private static final Identifier ALT_FONT_ID = Identifier.withDefaultNamespace("alt");
   private static Font uniformFont;
   @Nullable
   private static Font altFont;
@@ -121,12 +123,12 @@ public class BookScreen extends Screen {
       altFont = new Font(new Font.Provider() {
         @Override
         public GlyphSource glyphs(net.minecraft.network.chat.FontDescription font) {
-          return resourceManager.fontSets.get(Minecraft.ALT_FONT).source(false);
+          return resourceManager.fontSets.get(ALT_FONT_ID).source(false);
         }
 
         @Override
         public EffectGlyph effect() {
-          return resourceManager.fontSets.get(Minecraft.ALT_FONT).whiteGlyph();
+          return resourceManager.fontSets.get(ALT_FONT_ID).whiteGlyph();
         }
       });
     }
@@ -140,12 +142,12 @@ public class BookScreen extends Screen {
       uniformFont = new Font(new Font.Provider() {
         @Override
         public GlyphSource glyphs(net.minecraft.network.chat.FontDescription font) {
-          return resourceManager.fontSets.get(Minecraft.UNIFORM_FONT).source(false);
+          return resourceManager.fontSets.get(UNIFORM_FONT_ID).source(false);
         }
 
         @Override
         public EffectGlyph effect() {
-          return resourceManager.fontSets.get(Minecraft.UNIFORM_FONT).whiteGlyph();
+          return resourceManager.fontSets.get(UNIFORM_FONT_ID).whiteGlyph();
         }
       });
     }

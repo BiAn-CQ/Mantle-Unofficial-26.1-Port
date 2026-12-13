@@ -215,7 +215,7 @@ public final class CombatHelper {
           knockback /= 2f;
         }
         if (knockbackAttack) knockback += 0.5f;
-        causeKnockback(player, target, targetLiving, knockback, oldMovement);
+        causeKnockback(player, target, targetLiving, knockback, oldMovement, damageSource, baseDamage + magicBoost);
 
         if (sweep && player.level() instanceof ServerLevel serverLevel) {
           float sweepDamage = 1 + getAttribute(stack, player, Attributes.SWEEPING_DAMAGE_RATIO, hand) * baseDamage;
@@ -225,7 +225,7 @@ public final class CombatHelper {
               && player.distanceToSqr(nearby) < Mth.square(player.entityInteractionRange())) {
               float enchanted = EnchantmentHelper.modifyDamage(serverLevel, stack, nearby, damageSource, sweepDamage) * cooldown;
               if (nearby.hurtServer(serverLevel, damageSource, enchanted)) {
-                nearby.knockback(0.4f, Mth.sin(player.getYRot() * TO_RADIAN), -Mth.cos(player.getYRot() * TO_RADIAN));
+                nearby.knockback(0.4f, Mth.sin(player.getYRot() * TO_RADIAN), -Mth.cos(player.getYRot() * TO_RADIAN), damageSource, enchanted);
                 EnchantmentHelper.doPostAttackEffectsWithItemSource(serverLevel, nearby, damageSource, stack);
               }
             }
@@ -289,11 +289,12 @@ public final class CombatHelper {
     }
   }
 
-  private static void causeKnockback(Player player, Entity target, @Nullable LivingEntity targetLiving, float knockback, Vec3 oldMovement) {
+  private static void causeKnockback(Player player, Entity target, @Nullable LivingEntity targetLiving, float knockback, Vec3 oldMovement,
+                                     DamageSource source, float damage) {
           // apply knockback
     if (knockback > 0) {
       if (targetLiving != null) {
-        targetLiving.knockback(knockback, Mth.sin(player.getYRot() * TO_RADIAN), -Mth.cos(player.getYRot() * TO_RADIAN));
+        targetLiving.knockback(knockback, Mth.sin(player.getYRot() * TO_RADIAN), -Mth.cos(player.getYRot() * TO_RADIAN), source, damage);
       } else {
         target.push(-Mth.sin(player.getYRot() * TO_RADIAN) * knockback, 0.1, Mth.cos(player.getYRot() * TO_RADIAN) * knockback);
       }

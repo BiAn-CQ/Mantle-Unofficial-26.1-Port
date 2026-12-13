@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Lightmap;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -375,8 +375,11 @@ public class FluidRenderer {
    * @param cube      Fluid cuboid instance
    * @param flipGas   If true, flips gas cubes
    */
-  public static void renderScaledCuboid(PoseStack matrices, MultiBufferSource buffer, FluidCuboid cube, FluidStack fluid, float offset, int capacity, int light, boolean flipGas) {
-    renderScaledCuboid(matrices.last(), buffer.getBuffer(getRenderType(fluid.getFluid())), cube, fluid, offset, capacity, light, flipGas);
+  public static void renderScaledCuboid(PoseStack matrices, SubmitNodeCollector collector, FluidCuboid cube, FluidStack fluid, float offset, int capacity, int light, boolean flipGas) {
+    if (fluid.isEmpty() || capacity <= 0) return;
+    FluidStack snapshot = fluid.copy();
+    collector.submitCustomGeometry(matrices, getRenderType(snapshot.getFluid()),
+      (pose, buffer) -> renderScaledCuboid(pose, buffer, cube, snapshot, offset, capacity, light, flipGas));
   }
 
   /**
@@ -442,10 +445,12 @@ public class FluidRenderer {
   }
 
   /** Renders every cube against the same height across the full model bounds. */
-  public static void renderScaledModel(PoseStack matrices, MultiBufferSource buffer, boolean cull, FluidModel model,
+  public static void renderScaledModel(PoseStack matrices, SubmitNodeCollector collector, boolean cull, FluidModel model,
       FluidStack fluid, float offset, int capacity, int light, boolean flipGas) {
     if (fluid.isEmpty() || capacity <= 0 || model.isEmpty()) return;
-    renderScaledModel(matrices.last(), buffer.getBuffer(getRenderType(fluid.getFluid(), cull)), model, fluid, offset, capacity, light, flipGas);
+    FluidStack snapshot = fluid.copy();
+    collector.submitCustomGeometry(matrices, getRenderType(snapshot.getFluid(), cull),
+      (pose, buffer) -> renderScaledModel(pose, buffer, model, snapshot, offset, capacity, light, flipGas));
   }
 
   /** Submit-renderer overload without a mutable pose stack or buffer lookup. */
@@ -466,8 +471,8 @@ public class FluidRenderer {
     for (FluidCuboid cube : model.getFluids()) renderScaledCuboid(pose, buffer, cube, scaledY, flip, still, flowing, color, light);
   }
 
-  /** Same as {@link net.minecraft.client.renderer.ScreenEffectRenderer#renderFluid(Minecraft, PoseStack, ResourceLocation)} but with opacity and color control */
-  public static void renderCamera(Minecraft minecraft, PoseStack poseStack, MultiBufferSource buffers, Identifier texture, float opacity, int color) {
+  /** Submits the fluid camera overlay with its configured opacity and tint. */
+  public static void renderCamera(Minecraft minecraft, PoseStack poseStack, SubmitNodeCollector collector, Identifier texture, float opacity, int color) {
     assert minecraft.player != null;
     BlockPos pos = BlockPos.containing(minecraft.player.getX(), minecraft.player.getEyeY(), minecraft.player.getZ());
     Level level = minecraft.player.level();
@@ -476,11 +481,12 @@ public class FluidRenderer {
     int drawColor = ARGB.multiplyAlpha(ARGB.scaleRGB(baseColor, brightness), opacity);
     float yRot = -minecraft.player.getYRot() / 64;
     float xRot = minecraft.player.getXRot() / 64;
-    Matrix4f matrix = poseStack.last().pose();
-    VertexConsumer buffer = buffers.getBuffer(RenderTypes.blockScreenEffect(texture));
-    buffer.addVertex(matrix, -1, -1, -0.5f).setUv(4 + yRot, 4 + xRot).setColor(drawColor);
-    buffer.addVertex(matrix,  1, -1, -0.5f).setUv(0 + yRot, 4 + xRot).setColor(drawColor);
-    buffer.addVertex(matrix,  1,  1, -0.5f).setUv(0 + yRot, 0 + xRot).setColor(drawColor);
-    buffer.addVertex(matrix, -1,  1, -0.5f).setUv(4 + yRot, 0 + xRot).setColor(drawColor);
+    collector.submitCustomGeometry(poseStack, RenderTypes.blockScreenEffect(texture), (pose, buffer) -> {
+      Matrix4f matrix = pose.pose();
+      buffer.addVertex(matrix, -1, -1, -0.5f).setUv(4 + yRot, 4 + xRot).setColor(drawColor);
+      buffer.addVertex(matrix,  1, -1, -0.5f).setUv(yRot, 4 + xRot).setColor(drawColor);
+      buffer.addVertex(matrix,  1,  1, -0.5f).setUv(yRot, xRot).setColor(drawColor);
+      buffer.addVertex(matrix, -1,  1, -0.5f).setUv(4 + yRot, xRot).setColor(drawColor);
+    });
   }
 }

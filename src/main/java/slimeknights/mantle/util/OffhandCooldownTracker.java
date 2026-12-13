@@ -5,6 +5,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.capabilities.EntityCapability;
@@ -46,7 +47,7 @@ public class OffhandCooldownTracker {
 
   /** Registers the capability with the event bus */
   public static void register(RegisterCapabilitiesEvent event) {
-    event.registerEntity(CAPABILITY, EntityType.PLAYER, (player, context) -> getOrCreate(player));
+    event.registerEntity(CAPABILITY, EntityTypes.PLAYER, (player, context) -> getOrCreate(player));
   }
 
   /** Gets the tracker for one logical player identity. */
